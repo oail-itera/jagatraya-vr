@@ -1,0 +1,30 @@
+----------------------------------------------------------------
+
+                              sgp4unit.cpp
+
+   this file contains the sgp4 procedures for analytical propagation
+   of a satellite. the code was originally released in the 1980 and 1986
+   spacetrack papers. a detailed discussion of the theory and history
+   may be found in the 2006 aiaa paper by vallado, crawford, hujsak,
+   and kelso.
+
+                           companion code for
+              fundamentals of astrodynamics and applications
+                                   2013
+                             by david vallado
+
+    (w) 719-573-2600, email dvallado@agi.com, davallado@gmail.com
+
+   current :
+              7 dec 15  david vallado
+                          fix jd, jdfrac
+   changes :
+              3 nov 14  david vallado
+                          update to msvs2013 c++
+             30 aug 10  david vallado
+                          delete unused variables in initl
+                          replace pow integer 2, 3 with multiplies for speed
+              3 nov 08  david vallado
+                          put returns in for error codes
+             29 sep 08  david vallado
+                          fix atime for faster operation in dspace

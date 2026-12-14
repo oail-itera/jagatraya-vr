@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<!--
+  jagatraya VR — planetarium Google Cardboard
+  Berbasis Stellarium Web Engine (c) Stellarium Labs SRL, lisensi GNU AGPL v3.
+  Modifikasi dan lapisan Cardboard juga dirilis di bawah GNU AGPL v3.
+-->
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>jagatraya VR</title>
+<link rel="icon" href="img/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="stel"></canvas>
+
+<!-- Lapisan sentuh: di mode VR, tombol Cardboard = sentuhan layar -->
+<div id="touch" hidden></div>
+<button id="btn-exit" class="ghost" hidden aria-label="Keluar">✕</button>
+<div id="flat-hud" hidden>
+  <span id="flat-info"></span>
+  <button id="btn-gyro" class="ghost">Sensor: mati</button>
+  <button id="btn-menu" class="ghost">Menu</button>
+</div>
+
+<div id="menu">
+  <div class="panel">
+    <div class="brand">
+      <img src="img/jagatraya-vr.png" alt="jagatraya VR">
+      <div>
+        <h1>jagatraya VR</h1>
+        <p class="sub">Planetarium untuk Google Cardboard · prototipe</p>
+      </div>
+    </div>
+    <p id="status" class="status">Memuat engine…</p>
+
+    <div class="row">
+      <button id="btn-vr" class="primary" disabled>Masuk mode Cardboard</button>
+      <button id="btn-flat" disabled>Mode layar biasa</button>
+    </div>
+
+    <details>
+      <summary>Tampilan langit</summary>
+      <label><input type="checkbox" data-opt="lines" checked> Garis rasi</label>
+      <label><input type="checkbox" data-opt="art"> Gambar rasi</label>
+      <label><input type="checkbox" data-opt="names" checked> Nama rasi</label>
+      <label><input type="checkbox" data-opt="atmosphere" checked> Atmosfer</label>
+      <label><input type="checkbox" data-opt="landscape" checked> Lanskap</label>
+      <label><input type="checkbox" data-opt="azgrid"> Grid azimut</label>
+      <label><input type="checkbox" data-opt="eqgrid"> Grid ekuatorial</label>
+      <label class="range">Geser waktu (jam): <output data-out="timeOffsetH"></output>
+        <input type="range" data-num="timeOffsetH" min="-24" max="24" step="0.25"></label>
+    </details>
+
+    <details>
+      <summary>Lensa Cardboard</summary>
+      <label class="range">Distorsi k1: <output data-out="k1"></output>
+        <input type="range" data-num="k1" min="0" max="1" step="0.01"></label>
+      <label class="range">Distorsi k2: <output data-out="k2"></output>
+        <input type="range" data-num="k2" min="0" max="1" step="0.01"></label>
+      <label class="range">Skala tampilan: <output data-out="viewScale"></output>
+        <input type="range" data-num="viewScale" min="0.5" max="1.5" step="0.01"></label>
+      <label class="range">Geser pusat lensa: <output data-out="lensOffset"></output>
+        <input type="range" data-num="lensOffset" min="-0.4" max="0.4" step="0.01"></label>
+      <label class="range">Kualitas render: <output data-out="renderScale"></output>
+        <input type="range" data-num="renderScale" min="0.5" max="3" step="0.25"></label>
+      <div class="row small">
+        <button data-preset="v1">Preset Cardboard v1</button>
+        <button data-preset="v2">Preset Cardboard v2</button>
+        <button data-preset="none">Tanpa distorsi</button>
+      </div>
+    </details>
+
+    <details>
+      <summary>Arah & lokasi</summary>
+      <label>Sumber sensor:
+        <select id="sensor-mode">
+          <option value="hybrid">Gabungan: game rotation + kompas (disarankan)</option>
+          <option value="rv">Rotation vector (bisa melompat di sebagian HP)</option>
+          <option value="am">Akselerometer + kompas (tanpa giroskop)</option>
+          <option value="grv">Game rotation vector (halus, utara dikalibrasi)</option>
+          <option value="browser">Browser (deviceorientation)</option>
+        </select></label>
+      <p class="hint">Aktif: <b id="sensor-src">-</b></p>
+      <p class="hint">Arah sekarang: <b id="view-now">-</b></p>
+      <label><input type="checkbox" data-opt="debug"> Tampilkan info arah di layar (debug)</label>
+      <label class="range">Koreksi utara (°): <output data-out="yawOffsetDeg"></output>
+        <input type="range" data-num="yawOffsetDeg" min="-180" max="180" step="1"></label>
+      <div class="row small">
+        <button id="btn-calib">Kalibrasi: saya sedang menghadap Utara</button>
+      </div>
+      <p class="hint">Lokasi: <b id="loc">-</b></p>
+      <div class="row small"><button id="btn-gps">Pakai GPS</button></div>
+    </details>
+
+    <details>
+      <summary>Tentang & lisensi</summary>
+      <p class="hint">jagatraya VR © 2026 Aditya A. Yusuf. Perangkat lunak bebas di bawah
+      GNU AGPL v3.0, dibangun di atas <b>Stellarium Web Engine</b> © Stellarium Labs SRL
+      (GNU AGPL v3.0) yang telah dimodifikasi. Aplikasi ini diberikan tanpa jaminan apa pun.</p>
+      <p class="hint">Kode sumber lengkap (termasuk modifikasi engine):
+      <a id="src-url" target="_blank" rel="noopener"></a></p>
+      <p class="hint">Dikembangkan oleh Aditya A. Yusuf · dengan bantuan Claude Opus 5.5 (Anthropic)</p>
+      <p class="hint">Cara pakai VR: pasang HP di Cardboard. Arahkan titik bidik ke objek,
+      tunggu lingkaran penuh (atau tekan tombol Cardboard) untuk memilih.
+      Keluar: tekan tombol kembali, atau sentuh layar dengan dua jari.</p>
+      <div class="row small">
+        <button id="btn-credits">Atribusi & lisensi open source</button>
+        <button data-license="agpl-3.0" data-title="GNU AGPL v3.0 — lisensi jagatraya VR">Lisensi aplikasi ini</button>
+      </div>
+    </details>
+
+    <footer class="inst">
+      <img src="img/logo-itera.png" alt="Logo ITERA">
+      <div>Institut Teknologi Sumatera</div>
+    </footer>
+  </div>
+</div>
+
+<!-- Panel atribusi -->
+<div id="credits" class="overlay" hidden>
+  <div class="panel">
+    <div class="ovl-head">
+      <h2>Atribusi & lisensi</h2>
+      <button class="ghost" data-close="credits" aria-label="Tutup">✕</button>
+    </div>
+    <p class="hint">jagatraya VR dibangun dengan perangkat lunak open source dan data berikut.
+    Terima kasih kepada para pembuat dan kontributornya. jagatraya VR sendiri dirilis di bawah
+    GNU AGPL v3.0.</p>
+    <div id="credits-list"></div>
+  </div>
+</div>
+
+<!-- Penampil teks lisensi -->
+<div id="license-view" class="overlay" hidden>
+  <div class="panel">
+    <div class="ovl-head">
+      <h2 id="license-title">Lisensi</h2>
+      <button class="ghost" data-close="license-view" aria-label="Tutup">✕</button>
+    </div>
+    <pre id="license-text">Memuat…</pre>
+  </div>
+</div>
+
+<script src="attributions.js"></script>
+<script src="js/stellarium-web-engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

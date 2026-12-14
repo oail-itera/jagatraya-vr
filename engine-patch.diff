@@ -1,0 +1,77 @@
+diff --git a/SConstruct b/SConstruct
+index e1e48ff..0f4e8f8 100644
+--- a/SConstruct
++++ b/SConstruct
+@@ -138,12 +138,11 @@ flags = [
+          '--pre-js', 'src/js/geojson.js',
+          '--pre-js', 'src/js/canvas.js',
+          # '-s', 'STRICT=1', # Note: to put back once we switch to emsdk 2
+-         '-s', 'RESERVED_FUNCTION_POINTERS=10',
+-         '-O3',
++                  '-O3',
+          '-s', 'USE_WEBGL2=1',
+          '-s', 'NO_EXIT_RUNTIME=1',
+          '-s', '"EXPORTED_FUNCTIONS=[]"',
+-         '-s', '"EXTRA_EXPORTED_RUNTIME_METHODS=[%s]"' % extra_exported,
++         '-s', '"EXPORTED_RUNTIME_METHODS=[%s]"' % extra_exported,
+          '-s', 'FILESYSTEM=0'
+         ]
+ 
+@@ -163,7 +162,7 @@ if env['mode'] == 'debug':
+ if env['es6']:
+     flags += ['-s', 'EXPORT_ES6=1', '-s', 'USE_ES6_IMPORT_META=0']
+ 
+-env.Append(CCFLAGS=['-DNO_ARGP', '-DGLES2 1'] + flags)
++env.Append(CCFLAGS=['-DNO_ARGP', '-DGLES2 1', '-O3', '-Wno-unused-command-line-argument'])
+ env.Append(LINKFLAGS=flags)
+ env.Append(LIBS=['GL'])
+ 
+diff --git a/src/core.c b/src/core.c
+index e5e3f0e..2df2ec0 100644
+--- a/src/core.c
++++ b/src/core.c
+@@ -132,6 +132,7 @@ void core_get_proj(projection_t *proj)
+     mat4_mul(mat, proj->mat, proj->mat);
+ }
+ 
++EMSCRIPTEN_KEEPALIVE
+ obj_t *core_get_obj_at(double x, double y, double max_dist)
+ {
+     double pos[2] = {x, y};
+diff --git a/src/js/canvas.js b/src/js/canvas.js
+index d89aedb..11ebe2a 100644
+--- a/src/js/canvas.js
++++ b/src/js/canvas.js
+@@ -21,6 +21,14 @@ Module.afterInit(function() {
+     if (mouseDown)
+       Module._core_on_mouse(0, 1, mousePos.x, mousePos.y, mouseButtons);
+ 
++    // [Cardboard fork] Allow the client to fully take over rendering
++    // (used by the stereo / Cardboard mode).
++    if (Module.renderHook) {
++      Module.renderHook(timestamp);
++      window.requestAnimationFrame(render);
++      return;
++    }
++
+     // Check for canvas resize
+     var canvas = Module.canvas;
+ 
+diff --git a/src/js/obj.js b/src/js/obj.js
+index 6b02f49..a953540 100644
+--- a/src/js/obj.js
++++ b/src/js/obj.js
+@@ -329,6 +329,13 @@ Module.afterInit(function() {
+   }
+ 
+ 
++  // [Cardboard fork] Return the object at a screen position (retained,
++  // caller must call destroy()).
++  Module['getObjAt'] = function(x, y, maxDist) {
++    var v = Module._core_get_obj_at(x, y, maxDist || 18);
++    return v ? new SweObj(v) : null;
++  };
++
+   Module['getModule'] = function(name) {
+     var obj = core_get_module(name);
+     return obj ? new SweObj(obj) : null;

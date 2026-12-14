@@ -1,0 +1,65 @@
+# jagatraya VR
+
+Planetarium untuk Google Cardboard di Android. Dibangun di atas
+[Stellarium Web Engine](https://github.com/Stellarium/stellarium-web-engine) (C → WebAssembly, WebGL)
+yang dimodifikasi.
+
+Dikembangkan oleh Aditya A. Yusuf · dengan bantuan Claude Opus 5.5 (Anthropic)
+
+## Lisensi
+
+jagatraya VR adalah perangkat lunak bebas: Anda boleh menyebarkan dan/atau mengubahnya
+menurut ketentuan **GNU Affero General Public License versi 3** (lihat [`LICENSE`](LICENSE)).
+Aplikasi ini diberikan **tanpa jaminan apa pun**.
+
+- Stellarium Web Engine © Stellarium Labs SRL, GNU AGPL v3.0. Versi termodifikasi ada di folder
+  [`engine/`](engine/), dengan daftar perubahan di [`engine-patch.diff`](engine-patch.diff)
+  dan [`engine/MODIFIED.md`](engine/MODIFIED.md).
+- Komponen dan data pihak ketiga lain beserta lisensinya: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+  Teks lisensi lengkap ada di [`www/licenses/`](www/licenses/), dan juga bisa dibuka di dalam aplikasi
+  (Menu → Tentang & lisensi → Atribusi & lisensi open source).
+- "Stellarium" adalah nama proyek aslinya. jagatraya VR adalah proyek terpisah dan tidak berafiliasi
+  dengan Stellarium Labs.
+- Logo ITERA adalah milik Institut Teknologi Sumatera.
+
+## Isi repositori
+
+| Folder / file | Isi |
+|---|---|
+| `www/` | Aplikasi web (engine hasil build, mode Cardboard, data langit, teks lisensi) |
+| `android/` | Proyek Android Studio (WebView). `www/` disalin ke `app/src/main/assets/www` |
+| `engine/` | Kode sumber Stellarium Web Engine yang sudah dimodifikasi |
+| `engine-patch.diff` | Perubahan terhadap engine asli |
+| `.github/workflows/build-apk.yml` | Build APK otomatis di GitHub Actions |
+
+## Build APK
+
+**Android Studio:** buka folder `android/`, tunggu Gradle sync, lalu Run ▶ atau
+*Build > Build APK(s)*. Kalau `www/` diubah, salin ulang ke `android/app/src/main/assets/www/`.
+
+**GitHub Actions:** setiap *push* otomatis membuat APK debug. Unduh dari tab
+*Actions* → run terakhir → *Artifacts*.
+
+## Build ulang engine (opsional)
+
+Butuh emscripten dan scons (prototipe ini memakai emscripten 3.1.6):
+
+```bash
+cd engine
+emscons scons -j4 mode=release werror=0
+cp build/stellarium-web-engine.js build/stellarium-web-engine.wasm ../www/js/
+```
+
+## Cara kerja mode Cardboard
+
+1. Engine merender langit sekali, seukuran satu mata. Bintang berada di "tak hingga",
+   jadi gambar mata kiri dan kanan praktis identik.
+2. Hasilnya digambar ke dua sisi layar lewat shader distorsi *barrel* (k1, k2).
+3. Arah pandang dari sensor. Bawaannya mode **gabungan**: game rotation vector untuk gerakan,
+   ditambah akselerometer + kompas untuk arah utara.
+4. Titik bidik di tengah. Tatap objek 1,5 detik atau tekan tombol Cardboard untuk memilih.
+
+## Penyetelan lensa
+
+Menu **Lensa Cardboard**: k1/k2 (kekuatan distorsi), skala tampilan, geser pusat lensa
+(kalau titik bidik terlihat dobel), dan kualitas render (turunkan kalau HP berat).
