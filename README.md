@@ -4,7 +4,7 @@ Planetarium untuk Google Cardboard di Android. Dibangun di atas
 [Stellarium Web Engine](https://github.com/Stellarium/stellarium-web-engine) (C → WebAssembly, WebGL)
 yang dimodifikasi.
 
-Dikembangkan oleh Aditya A. Yusuf · dengan bantuan Claude Opus 5.5 (Anthropic)
+Dikembangkan oleh Tim Jagat Raya VR · dengan bantuan Claude Opus 5.5 (Anthropic)
 
 ## Lisensi
 
