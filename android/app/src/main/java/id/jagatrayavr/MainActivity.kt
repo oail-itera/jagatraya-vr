@@ -1,6 +1,6 @@
 /*
  * jagatraya VR — pembungkus Android untuk mode Cardboard Stellarium Web Engine.
- * Copyright (c) 2026 Aditya A. Yusuf.
+ * Copyright (c) 2026 Tim Jagat Raya VR.
  * Dilisensikan di bawah GNU AGPL v3 (lihat LICENSE).
  */
 package id.jagatrayavr

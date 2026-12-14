@@ -1,6 +1,6 @@
 /*
  * jagatraya VR — lapisan Cardboard untuk Stellarium Web Engine.
- * Copyright (c) 2026 Aditya A. Yusuf.
+ * Copyright (c) 2026 Tim Jagat Raya VR.
  * Dilisensikan di bawah GNU AGPL v3 (lihat LICENSE).
  *
  * Ide utama: bintang berada di "tak hingga", jadi gambar mata kiri dan kanan

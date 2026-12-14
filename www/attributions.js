@@ -6,7 +6,7 @@
 // Alamat repositori kode sumber jagatraya VR (wajib AGPL: pengguna harus bisa
 // mendapatkan kode sumber versi yang mereka pakai). Ganti sesuai repositori Anda.
 window.APP_SOURCE_URL = 'https://github.com/oail-itera/jagatraya-vr';
-window.APP_AUTHOR = 'Aditya A. Yusuf';
+window.APP_AUTHOR = 'Tim Jagat Raya VR';
 
 window.ATTRIBUTIONS = [
   {
@@ -90,7 +90,7 @@ window.ATTRIBUTIONS = [
     items: [
       { name: 'Logo Institut Teknologi Sumatera (ITERA)', by: 'Institut Teknologi Sumatera',
         license: 'Logo dan merek milik ITERA', url: 'https://www.itera.ac.id' },
-      { name: 'Logo jagatraya VR', by: '© 2026 Aditya A. Yusuf', license: 'Hak cipta pengembang' },
+      { name: 'Logo jagatraya VR', by: '© 2026 Tim Jagat Raya VR', license: 'Hak cipta pengembang' },
     ],
   },
 ];

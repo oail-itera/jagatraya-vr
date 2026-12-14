@@ -1,6 +1,6 @@
 # Atribusi pihak ketiga — jagatraya VR
 
-jagatraya VR © 2026 Aditya A. Yusuf, dirilis di bawah GNU AGPL v3.0 (lihat `LICENSE`). Aplikasi ini memakai perangkat lunak dan data berikut. Teks lisensi lengkap ada di `www/licenses/`.
+jagatraya VR © 2026 Tim Jagat Raya VR, dirilis di bawah GNU AGPL v3.0 (lihat `LICENSE`). Aplikasi ini memakai perangkat lunak dan data berikut. Teks lisensi lengkap ada di `www/licenses/`.
 
 ## Mesin planetarium
 
@@ -131,5 +131,5 @@ jagatraya VR © 2026 Aditya A. Yusuf, dirilis di bawah GNU AGPL v3.0 (lihat `LIC
 - Sumber: https://www.itera.ac.id
 
 ### Logo jagatraya VR
-- Hak cipta / pembuat: © 2026 Aditya A. Yusuf
+- Hak cipta / pembuat: © 2026 Tim Jagat Raya VR
 - Lisensi: Hak cipta pengembang
