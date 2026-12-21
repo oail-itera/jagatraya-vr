@@ -50,6 +50,12 @@
           <option value="vr">Mode Cardboard</option>
           <option value="flat">Layar biasa</option>
         </select></label>
+      <label class="range">Hitung mundur sebelum tour mulai (detik): <output data-out="tourStartSec"></output>
+        <input type="range" data-num="tourStartSec" min="5" max="30" step="1"></label>
+      <label class="range">Jeda ke objek berikutnya (detik): <output data-out="tourNextSec"></output>
+        <input type="range" data-num="tourNextSec" min="3" max="20" step="1"></label>
+      <p class="hint">Di mode Cardboard tour berjalan otomatis dengan hitung mundur. Tombol Cardboard
+      (jika ada) mempercepat; ketuk dua kali untuk melewati objek. Di layar biasa, pakai tombol Lanjut.</p>
     </details>
 
     <details>
@@ -108,12 +114,13 @@
 
     <details>
       <summary>Tentang & lisensi</summary>
-      <p class="hint">jagatraya VR © 2026 Tim Jagat Raya VR. Perangkat lunak bebas di bawah
+      <p class="hint">jagatraya VR © 2026 Tim JagatRaya VR. Perangkat lunak bebas di bawah
       GNU AGPL v3.0, dibangun di atas <b>Stellarium Web Engine</b> © Stellarium Labs SRL
       (GNU AGPL v3.0) yang telah dimodifikasi. Aplikasi ini diberikan tanpa jaminan apa pun.</p>
       <p class="hint">Kode sumber lengkap (termasuk modifikasi engine):
       <a id="src-url" target="_blank" rel="noopener"></a></p>
-      <p class="hint">Dikembangkan oleh Tim Jagat Raya VR · dengan bantuan Claude Opus 5.5 (Anthropic)</p>
+      <p class="hint">Dibuat oleh Tim JagatRaya VR di Observatorium Astronomi Itera Lampung,
+      Institut Teknologi Sumatera, dengan bantuan Claude Opus 5.5 (Anthropic).</p>
       <p class="hint">Cara pakai VR: pasang HP di Cardboard. Arahkan titik bidik ke objek,
       tunggu lingkaran penuh (atau tekan tombol Cardboard) untuk memilih.
       Keluar: tekan tombol kembali, atau sentuh layar dengan dua jari.</p>
@@ -123,10 +130,8 @@
       </div>
     </details>
 
-    <footer class="inst">
-      <img src="img/logo-itera.png" alt="Logo ITERA">
-      <div>Institut Teknologi Sumatera</div>
-    </footer>
+    <footer class="credit-foot">Dibuat oleh Tim JagatRaya VR di Observatorium Astronomi Itera Lampung,
+      Institut Teknologi Sumatera, dengan bantuan Claude Opus 5.5 (Anthropic).</footer>
   </div>
 </div>
 

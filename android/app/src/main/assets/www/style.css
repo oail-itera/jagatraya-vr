@@ -47,12 +47,6 @@ output { font-variant-numeric: tabular-nums; color: #f3c969; }
 .brand { display: flex; align-items: center; gap: 14px; }
 .brand img { width: 72px; height: 72px; flex: none; }
 .brand .sub { margin-bottom: 0; }
-.inst {
-  display: flex; align-items: center; gap: 12px; margin: 18px 0 8px;
-  padding: 10px 14px; background: #fff; border-radius: 12px; color: #1d1d1d;
-  font-size: 14px; font-weight: 600;
-}
-.inst img { height: 52px; width: auto; }
 select { font: inherit; font-size: 14px; width: 100%; margin-top: 4px; padding: 8px;
   color: #e8ecf4; background: #1c2333; border: 1px solid #34405a; border-radius: 8px; }
 
@@ -113,3 +107,5 @@ select { font: inherit; font-size: 14px; width: 100%; margin-top: 4px; padding: 
 #tc-body { font-size: 14px; line-height: 1.45; color: #d5dbe8; margin-top: 6px; }
 #tc-body:empty { display: none; }
 #tour-card .row { margin: 10px 0 0; }
+
+.credit-foot { margin: 18px 0 8px; font-size: 13px; line-height: 1.5; color: #9aa6bf; text-align: center; }

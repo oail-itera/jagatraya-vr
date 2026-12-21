@@ -1,6 +1,6 @@
 /*
  * jagatraya VR — lapisan Cardboard untuk Stellarium Web Engine.
- * Copyright (c) 2026 Tim Jagat Raya VR.
+ * Copyright (c) 2026 Tim JagatRaya VR.
  * Dilisensikan di bawah GNU AGPL v3 (lihat LICENSE).
  *
  * Ide utama: bintang berada di "tak hingga", jadi gambar mata kiri dan kanan
@@ -25,6 +25,8 @@
     cfgVersion: 2,
     debug: false,                // tampilkan Az/Alt/Roll
     tourMode: 'vr',              // vr | flat
+    tourStartSec: 15,            // hitung mundur sebelum tour mulai (mode Cardboard)
+    tourNextSec: 5,              // jeda setelah objek ditemukan (mode Cardboard)
   };
   const PRESETS = {
     v1: { k1: 0.441, k2: 0.156 },
@@ -419,7 +421,7 @@
     gl.uniform1f(U.uTgtOn, tour ? guide.tgtOn : 0);
     gl.uniform2f(U.uTgtUV, guide.tgtU, guide.tgtV);
     gl.uniform1f(U.uTime, (performance.now() / 1000) % 1000);
-    gl.uniform1f(U.uProgress, tour ? 0 : gaze.progress);
+    gl.uniform1f(U.uProgress, tour ? (tour.cdFrac || 0) : gaze.progress);
     gl.uniform1f(U.uHover, (gaze.ptr && !tour) ? 1 : 0);
     gl.uniform1f(U.uLabelOn, labelKey && labelKey[0] !== '|' ? 1 : 0);
 
@@ -614,9 +616,21 @@
     return { n: n, total: targets.length };
   }
 
+  // Hitung mundur otomatis (hanya mode Cardboard: di VR layar tidak bisa disentuh).
+  function tourCountdown(sec) {
+    if (!tour.auto) { tour.cdEnd = null; return; }
+    tour.cdTotal = sec * 1000;
+    tour.cdEnd = performance.now() + tour.cdTotal;
+  }
+
   function tourEnterStop() {
     const st = tour.def.stops[tour.i];
     tour.found = !hasTarget(st);
+    tour.cdEnd = null; tour.cdFrac = 0;
+    if (!hasTarget(st)) {
+      const last = tour.i === tour.def.stops.length - 1;
+      tourCountdown(last ? 10 : (tour.i === 0 ? cfg.tourStartSec : cfg.tourNextSec));
+    }
     tour.tgt = null; tour.tgtAt = 0; tour.below = null;
     guide.arrowOn = 0; guide.tgtOn = 0;
     labelKey = ''; flatKey = '';
@@ -631,7 +645,8 @@
 
   function startTour(key) {
     if (!stel || !window.TOURS || !TOURS[key]) return;
-    tour = { key: key, def: TOURS[key], i: 0, found: false, lastTap: 0, tgt: null, tgtAt: 0 };
+    tour = { key: key, def: TOURS[key], i: 0, found: false, lastTap: 0, tgt: null, tgtAt: 0,
+             auto: cfg.tourMode !== 'flat', cdEnd: null, cdFrac: 0 };
     // Langit siang dimatikan sementara supaya objek terlihat.
     const sun = tourTargetVec({ obj: 'NAME Sun' });
     tour.daytime = !!(sun && sun[2] > Math.sin(-6 * D2R));
@@ -678,13 +693,23 @@
 
   // Hitung status tour untuk frame ini (dipakai VR maupun layar biasa).
   function tourState(now) {
+    // Hitung mundur habis: lanjut ke perhentian berikutnya.
+    if (tour.cdEnd && now >= tour.cdEnd) {
+      tourNext();
+      if (!tour) return null;
+    }
+    const left = tour.cdEnd ? Math.max(1, Math.ceil((tour.cdEnd - now) / 1000)) : 0;
+    tour.cdFrac = tour.cdEnd ? Math.min(1, 1 - (tour.cdEnd - now) / tour.cdTotal) : 0;
+
     const st = tour.def.stops[tour.i];
     const last = tour.i === tour.def.stops.length - 1;
     if (!hasTarget(st)) {
       guide.arrowOn = 0; guide.tgtOn = 0;
-      return { title: st.title, line2: last ? 'Sentuh untuk kembali ke menu'
-               : 'Sentuh untuk mulai · ketuk dua kali untuk melewati target',
-               body: st.body, found: true, sxyz: null };
+      let line2;
+      if (tour.auto) line2 = last ? 'Kembali ke menu dalam ' + left + ' detik'
+                                  : 'Tour dimulai dalam ' + left + ' detik';
+      else line2 = last ? 'Tekan Selesai untuk kembali ke menu' : 'Tekan Lanjut untuk mulai';
+      return { title: st.title, line2: line2, body: st.body, found: true, sxyz: null };
     }
     if (!tour.tgt || now - tour.tgtAt > 500) { tour.tgt = tourTargetVec(st); tour.tgtAt = now; }
     const c = tourCounts();
@@ -692,7 +717,8 @@
     const t = tour.tgt;
     if (!t) {
       guide.arrowOn = 0; guide.tgtOn = 0;
-      return { title: title, line2: 'Objek tidak tersedia · sentuh untuk lanjut', body: '', found: true, sxyz: null };
+      if (!tour.found) { tour.found = true; tourCountdown(3); }
+      return { title: title, line2: 'Objek tidak tersedia, dilewati', body: '', found: true, sxyz: null };
     }
     const below = t[2] < 0;
     if (below !== tour.below) {
@@ -709,14 +735,16 @@
         const o = stel.getObj(st.obj);
         if (o) { stel.core.selection = o; o.destroy(); }
       }
+      tourCountdown(cfg.tourNextSec);
     }
     guide.arrowOn = tour.found ? 0 : 1;
     // Target di belakang: panah mendatar (berbalik kiri/kanan), searah petunjuk teks.
     guide.ang = sxyz[2] < -0.3 ? (sxyz[0] >= 0 ? 0 : Math.PI) : Math.atan2(sxyz[1], sxyz[0]);
     const bh = below ? ' · di bawah cakrawala' : '';
     if (tour.found) {
-      return { title: title, line2: (st.sub ? st.sub + ' · ' : '') + '✓ Ditemukan' + bh,
-               body: st.body + '\n(Sentuh untuk lanjut)', found: true, sxyz: sxyz };
+      const nxt = tour.cdEnd ? ' · lanjut dalam ' + left + ' dtk' : '';
+      return { title: title, line2: '✓ Ditemukan' + bh + nxt,
+               body: (st.sub ? st.sub + '. ' : '') + st.body, found: true, sxyz: sxyz };
     }
     return { title: title, line2: dirHint(sxyz[0], sxyz[1], sxyz[2], off) + bh,
              body: '', found: false, sxyz: sxyz };
@@ -724,6 +752,7 @@
 
   function tourVR(now, tan) {
     const ts = tourState(now);
+    if (!ts) return;
     guide.tgtOn = 0;
     if (ts.sxyz && ts.sxyz[2] > 0.05) {
       const u = 0.5 + 0.5 * (ts.sxyz[0] / ts.sxyz[2]) / tan.tanX;
@@ -740,6 +769,7 @@
   let flatKey = '';
   function tourFlat(now) {
     const ts = tourState(now);
+    if (!ts) return;
     $('#tour-ring').classList.toggle('found', !guide.arrowOn);
     $('#tour-ring').hidden = !ts.sxyz;
     $('#tour-arrow').style.transform = 'rotate(' + (-guide.ang) + 'rad)';
@@ -748,7 +778,7 @@
     flatKey = key;
     $('#tc-title').textContent = ts.title;
     $('#tc-hint').textContent = ts.line2;
-    $('#tc-body').textContent = ts.body.replace('\n(Sentuh untuk lanjut)', '');
+    $('#tc-body').textContent = ts.body;
     $('#tour-next').disabled = !ts.found;
     $('#tour-next').textContent = tour.i >= tour.def.stops.length - 1 ? 'Selesai' : 'Lanjut ▶';
   }
@@ -873,7 +903,7 @@
     lastTimeSet = 0;
   }
 
-  const fmt = { k1: 2, k2: 2, viewScale: 2, lensOffset: 2, renderScale: 2, yawOffsetDeg: 0, timeOffsetH: 2 };
+  const fmt = { tourStartSec: 0, tourNextSec: 0, k1: 2, k2: 2, viewScale: 2, lensOffset: 2, renderScale: 2, yawOffsetDeg: 0, timeOffsetH: 2 };
   function refreshMenu() {
     document.querySelectorAll('[data-num]').forEach((el) => { el.value = cfg[el.dataset.num]; });
     document.querySelectorAll('[data-out]').forEach((el) => {

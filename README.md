@@ -4,7 +4,8 @@ Planetarium untuk Google Cardboard di Android. Dibangun di atas
 [Stellarium Web Engine](https://github.com/Stellarium/stellarium-web-engine) (C → WebAssembly, WebGL)
 yang dimodifikasi.
 
-Dikembangkan oleh Tim Jagat Raya VR · dengan bantuan Claude Opus 5.5 (Anthropic)
+Dibuat oleh Tim JagatRaya VR di Observatorium Astronomi Itera Lampung, Institut Teknologi Sumatera,
+dengan bantuan Claude Opus 5.5 (Anthropic).
 
 ## Lisensi
 
@@ -20,7 +21,6 @@ Aplikasi ini diberikan **tanpa jaminan apa pun**.
   (Menu → Tentang & lisensi → Atribusi & lisensi open source).
 - "Stellarium" adalah nama proyek aslinya. jagatraya VR adalah proyek terpisah dan tidak berafiliasi
   dengan Stellarium Labs.
-- Logo ITERA adalah milik Institut Teknologi Sumatera.
 
 ## Isi repositori
 
@@ -63,8 +63,8 @@ cp build/stellarium-web-engine.js build/stellarium-web-engine.wasm ../www/js/
 
 Menu **Tour langit** berisi tour Zodiak (12 rasi), Planet-Planet (Bulan dan 7 planet), dan Bima Sakti
 (9 tempat menarik). Pengguna dipandu oleh lingkaran berpanah di sekitar titik bidik menuju tiap objek
-sesuai waktu dan lokasi saat itu. Setelah ditemukan, muncul kartu penjelasan; sentuh (atau tombol
-Cardboard) untuk lanjut, ketuk dua kali untuk melewati. Data tour ada di `www/tours.js`.
+sesuai waktu dan lokasi saat itu. Setelah ditemukan, muncul kartu penjelasan. Di mode Cardboard tour berjalan otomatis: hitung mundur
+15 detik sebelum mulai dan 5 detik ke objek berikutnya (bisa diatur di menu). Data tour ada di `www/tours.js`.
 
 ## Penyetelan lensa
 

@@ -1,6 +1,8 @@
 # Atribusi pihak ketiga — jagatraya VR
 
-jagatraya VR © 2026 Tim Jagat Raya VR, dirilis di bawah GNU AGPL v3.0 (lihat `LICENSE`). Aplikasi ini memakai perangkat lunak dan data berikut. Teks lisensi lengkap ada di `www/licenses/`.
+jagatraya VR © 2026 Tim JagatRaya VR, dirilis di bawah GNU AGPL v3.0 (lihat `LICENSE`). Dibuat oleh Tim JagatRaya VR di Observatorium Astronomi Itera Lampung, Institut Teknologi Sumatera, dengan bantuan Claude Opus 5.5 (Anthropic).
+
+Aplikasi ini memakai perangkat lunak dan data berikut. Teks lisensi lengkap ada di `www/licenses/`.
 
 ## Mesin planetarium
 
@@ -125,11 +127,6 @@ jagatraya VR © 2026 Tim Jagat Raya VR, dirilis di bawah GNU AGPL v3.0 (lihat `L
 
 ## Logo
 
-### Logo Institut Teknologi Sumatera (ITERA)
-- Hak cipta / pembuat: Institut Teknologi Sumatera
-- Lisensi: Logo dan merek milik ITERA
-- Sumber: https://www.itera.ac.id
-
 ### Logo jagatraya VR
-- Hak cipta / pembuat: © 2026 Tim Jagat Raya VR
+- Hak cipta / pembuat: © 2026 Tim JagatRaya VR
 - Lisensi: Hak cipta pengembang

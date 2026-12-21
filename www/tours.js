@@ -1,6 +1,6 @@
 /*
  * Data mode Tour jagatraya VR.
- * Copyright (c) 2026 Tim Jagat Raya VR. GNU AGPL v3.
+ * Copyright (c) 2026 Tim JagatRaya VR. GNU AGPL v3.
  *
  * Setiap perhentian (stop) punya salah satu:
  *   obj   : nama objek di engine (mis. 'NAME Mars', 'CON western Leo')
@@ -40,7 +40,7 @@ window.TOURS = {
       { title: 'Pisces', sub: 'Ikan', obj: 'CON western Psc', r: 14,
         body: 'Rasi panjang dan redup berbentuk dua ikan yang terikat tali. Titik musim semi (vernal equinox) saat ini berada di Pisces.' },
       { title: 'Tour selesai',
-        body: 'Anda sudah menjelajahi ke-12 rasi zodiak. Sentuh untuk kembali ke menu.' },
+        body: 'Anda sudah menjelajahi ke-12 rasi zodiak.' },
     ],
   },
 
@@ -67,7 +67,7 @@ window.TOURS = {
       { title: 'Neptunus', sub: 'Planet terjauh', obj: 'NAME Neptune',
         body: 'Perlu binokuler atau teleskop untuk melihatnya. Neptunus ditemukan pada 1846 berkat perhitungan matematika dari gangguan orbit Uranus. Anginnya termasuk yang tercepat di tata surya.' },
       { title: 'Tour selesai',
-        body: 'Anda sudah mengunjungi Bulan dan tujuh planet. Sentuh untuk kembali ke menu.' },
+        body: 'Anda sudah mengunjungi Bulan dan tujuh planet.' },
     ],
   },
 
@@ -96,7 +96,7 @@ window.TOURS = {
       { title: 'Awan Magellan Kecil', sub: 'Galaksi tetangga', radec: [13.2, -72.8], r: 7,
         body: 'Galaksi kerdil sekitar 200.000 tahun cahaya dari kita. Bersama Awan Magellan Besar, keduanya hanya terlihat dari belahan bumi selatan dan daerah tropis seperti Indonesia.' },
       { title: 'Tour selesai',
-        body: 'Anda sudah berkeliling Bima Sakti. Sentuh untuk kembali ke menu.' },
+        body: 'Anda sudah berkeliling Bima Sakti.' },
     ],
   },
 };
