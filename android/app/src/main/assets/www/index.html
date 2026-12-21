@@ -41,6 +41,17 @@
       <button id="btn-flat" disabled>Mode layar biasa</button>
     </div>
 
+    <details id="tour-section" open>
+      <summary>Tour langit</summary>
+      <p class="hint">Dipandu panah ke objek-objek menarik di langit, sesuai waktu dan lokasi Anda.</p>
+      <div id="tour-list"></div>
+      <label>Tampilkan di:
+        <select id="tour-mode">
+          <option value="vr">Mode Cardboard</option>
+          <option value="flat">Layar biasa</option>
+        </select></label>
+    </details>
+
     <details>
       <summary>Tampilan langit</summary>
       <label><input type="checkbox" data-opt="lines" checked> Garis rasi</label>
@@ -119,6 +130,21 @@
   </div>
 </div>
 
+<!-- Tour di layar biasa -->
+<div id="tour-hud" hidden>
+  <div id="tour-ring"><div id="tour-arrow"></div></div>
+  <div id="tour-card">
+    <div id="tc-title"></div>
+    <div id="tc-hint"></div>
+    <div id="tc-body"></div>
+    <div class="row small">
+      <button id="tour-skip">Lewati</button>
+      <button id="tour-next" class="primary">Lanjut ▶</button>
+      <button id="tour-quit">Selesai</button>
+    </div>
+  </div>
+</div>
+
 <!-- Panel atribusi -->
 <div id="credits" class="overlay" hidden>
   <div class="panel">
@@ -145,6 +171,7 @@
 </div>
 
 <script src="attributions.js"></script>
+<script src="tours.js"></script>
 <script src="js/stellarium-web-engine.js"></script>
 <script src="app.js"></script>
 </body>

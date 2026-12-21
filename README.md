@@ -59,6 +59,13 @@ cp build/stellarium-web-engine.js build/stellarium-web-engine.wasm ../www/js/
    ditambah akselerometer + kompas untuk arah utara.
 4. Titik bidik di tengah. Tatap objek 1,5 detik atau tekan tombol Cardboard untuk memilih.
 
+## Mode Tour
+
+Menu **Tour langit** berisi tour Zodiak (12 rasi), Planet-Planet (Bulan dan 7 planet), dan Bima Sakti
+(9 tempat menarik). Pengguna dipandu oleh lingkaran berpanah di sekitar titik bidik menuju tiap objek
+sesuai waktu dan lokasi saat itu. Setelah ditemukan, muncul kartu penjelasan; sentuh (atau tombol
+Cardboard) untuk lanjut, ketuk dua kali untuk melewati. Data tour ada di `www/tours.js`.
+
 ## Penyetelan lensa
 
 Menu **Lensa Cardboard**: k1/k2 (kekuatan distorsi), skala tampilan, geser pusat lensa

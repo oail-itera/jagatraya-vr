@@ -82,3 +82,34 @@ select { font: inherit; font-size: 14px; width: 100%; margin-top: 4px; padding: 
   user-select: text; -webkit-user-select: text;
 }
 .hint a { color: #8fb6ff; word-break: break-all; }
+
+/* ---- Tour ---- */
+#tour-list { display: grid; gap: 8px; margin: 8px 0; }
+.tour-btn { text-align: left; display: flex; flex-direction: column; gap: 2px; }
+.tour-btn b { font-size: 15px; }
+.tour-btn span { font-size: 12.5px; color: #9aa6bf; }
+#tour-hud { position: fixed; inset: 0; z-index: 6; pointer-events: none; }
+#tour-ring {
+  position: absolute; left: 50%; top: 50%; width: 96px; height: 96px; margin: -48px 0 0 -48px;
+  border: 2px solid rgba(255,200,64,.7); border-radius: 50%; box-sizing: border-box;
+}
+#tour-ring.found { border-color: rgba(100,230,255,.9); box-shadow: 0 0 18px rgba(100,230,255,.5); }
+#tour-arrow { position: absolute; inset: 0; }
+#tour-arrow::after {
+  content: ''; position: absolute; left: calc(100% + 6px); top: 50%; margin-top: -12px;
+  border-left: 22px solid #ffc840; border-top: 12px solid transparent; border-bottom: 12px solid transparent;
+  animation: tourPulse 1s ease-in-out infinite;
+}
+#tour-ring.found #tour-arrow { display: none; }
+@keyframes tourPulse { 50% { transform: translateX(6px); } }
+#tour-card {
+  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
+  width: min(560px, calc(100vw - 24px)); box-sizing: border-box; pointer-events: auto;
+  background: rgba(5,8,15,.86); border: 1px solid rgba(255,255,255,.12); border-radius: 14px;
+  padding: 12px 14px; max-height: 45vh; overflow-y: auto;
+}
+#tc-title { font-size: 18px; font-weight: 700; }
+#tc-hint { font-size: 14px; color: #f3c969; margin-top: 2px; }
+#tc-body { font-size: 14px; line-height: 1.45; color: #d5dbe8; margin-top: 6px; }
+#tc-body:empty { display: none; }
+#tour-card .row { margin: 10px 0 0; }

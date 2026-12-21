@@ -24,6 +24,7 @@
     sensorMode: 'hybrid',        // hybrid | rv | grv | am | browser
     cfgVersion: 2,
     debug: false,                // tampilkan Az/Alt/Roll
+    tourMode: 'vr',              // vr | flat
   };
   const PRESETS = {
     v1: { k1: 0.441, k2: 0.156 },
@@ -202,7 +203,8 @@
     varying vec2 vPos;
     uniform sampler2D uSky, uLabel;
     uniform float uAspect, uLensOffset, uScale, uProgress, uReticle, uLabelOn, uHover;
-    uniform vec2 uK, uTanMax, uTexPx, uLabelPx;
+    uniform float uArrowOn, uArrowAng, uTgtOn, uTime, uLabelGap;
+    uniform vec2 uK, uTanMax, uTexPx, uLabelPx, uTgtUV;
     void main() {
       vec2 p = vec2(vPos.x * uAspect - uLensOffset, vPos.y);
       vec2 t = p * uScale;
@@ -226,9 +228,31 @@
       float arc = (1.0 - smoothstep(0.0, w * 1.2, abs(rr - uReticle * 1.55))) * step(a01, uProgress);
       col = mix(col, vec3(1.0, 0.78, 0.25), arc);
 
-      // Label nama objek di bawah titik bidik.
+      // Pengarah tour: lingkaran + panah yang menunjuk ke target.
+      if (uArrowOn > 0.5) {
+        float Ra = uReticle * 3.0;
+        float ringA = 1.0 - smoothstep(0.0, w, abs(rr - Ra));
+        col = mix(col, vec3(1.0, 0.78, 0.25), ringA * 0.6);
+        float ca = cos(uArrowAng), sa = sin(uArrowAng);
+        vec2 q = vec2(d.x * ca + d.y * sa, -d.x * sa + d.y * ca);
+        float pulse = 0.5 + 0.5 * sin(uTime * 6.0);
+        float base = Ra + w * 2.0 + pulse * uReticle * 0.5;
+        float tip = base + uReticle * 1.7;
+        float hw = uReticle * 1.0;
+        float inside = step(base, q.x) * step(q.x, tip) * step(abs(q.y), (tip - q.x) / (tip - base) * hw);
+        col = mix(col, vec3(1.0, 0.78, 0.25), inside);
+      }
+      // Penanda posisi target (lingkaran biru berdenyut).
+      if (uTgtOn > 0.5) {
+        vec2 dg = (uv - uTgtUV) * uTexPx;
+        float Rt = uReticle * (2.2 + 0.35 * sin(uTime * 4.0));
+        float ringT = 1.0 - smoothstep(0.0, w * 1.3, abs(length(dg) - Rt));
+        col = mix(col, vec3(0.4, 0.9, 1.0), ringT);
+      }
+
+      // Label nama objek / kartu tour di bawah titik bidik.
       if (uLabelOn > 0.5) {
-        vec2 c = vec2(0.0, -(uReticle * 2.4 + uLabelPx.y * 0.5));
+        vec2 c = vec2(0.0, -(uLabelGap + uLabelPx.y * 0.5));
         vec2 lp = (d - c) / uLabelPx + 0.5;
         if (lp.x >= 0.0 && lp.y >= 0.0 && lp.x <= 1.0 && lp.y <= 1.0) {
           vec4 l = texture2D(uLabel, lp);
@@ -253,7 +277,8 @@
     gl.linkProgram(prog);
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     ['uSky', 'uLabel', 'uAspect', 'uLensOffset', 'uScale', 'uProgress', 'uReticle', 'uLabelOn',
-     'uHover', 'uK', 'uTanMax', 'uTexPx', 'uLabelPx'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+     'uHover', 'uK', 'uTanMax', 'uTexPx', 'uLabelPx', 'uArrowOn', 'uArrowAng', 'uTgtOn', 'uTgtUV',
+     'uTime', 'uLabelGap'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
 
     quadBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
@@ -275,31 +300,68 @@
     gl.bindTexture(gl.TEXTURE_2D, null);
   }
 
-  // Kanvas 2D kecil untuk teks label (diunggah hanya saat teks berubah).
+  // Kanvas 2D untuk teks label / kartu tour (diunggah hanya saat teks berubah).
+  const LW = 640, LH = 320;
   const labelCanvas = document.createElement('canvas');
-  labelCanvas.width = 512; labelCanvas.height = 128;
+  labelCanvas.width = LW; labelCanvas.height = LH;
   const lctx = labelCanvas.getContext('2d');
   let labelKey = '';
-  function updateLabel(line1, line2, selected) {
-    const key = line1 + '|' + line2 + '|' + selected;
+  function wrapText(ctx, text, maxW) {
+    const out = [];
+    for (const para of String(text).split('\n')) {
+      let line = '';
+      for (const word of para.split(' ')) {
+        const t = line ? line + ' ' + word : word;
+        if (ctx.measureText(t).width > maxW && line) { out.push(line); line = word; }
+        else line = t;
+      }
+      out.push(line);
+    }
+    return out;
+  }
+  function updateLabel(line1, line2, selected, body) {
+    body = body || '';
+    const key = line1 + '|' + line2 + '|' + selected + '|' + body;
     if (key === labelKey) return;
     labelKey = key;
-    lctx.clearRect(0, 0, 512, 128);
+    lctx.clearRect(0, 0, LW, LH);
     if (line1) {
-      lctx.textAlign = 'center';
+      let lines = [];
+      if (body) {
+        lctx.font = '28px Roboto, sans-serif';
+        lines = wrapText(lctx, body, LW - 60).slice(0, 5);
+      }
       lctx.font = 'bold 46px Roboto, sans-serif';
-      const w = Math.min(500, Math.max(lctx.measureText(line1).width, 120) + 40);
-      lctx.fillStyle = 'rgba(0,0,0,0.55)';
-      lctx.beginPath();
-      if (lctx.roundRect) lctx.roundRect(256 - w / 2, 4, w, line2 ? 118 : 64, 18);
-      else lctx.rect(256 - w / 2, 4, w, line2 ? 118 : 64);
-      lctx.fill();
-      lctx.fillStyle = selected ? '#ffd36b' : '#ffffff';
-      lctx.fillText(line1, 256, 52, 480);
+      let w = Math.max(lctx.measureText(line1).width, 120) + 40;
       if (line2) {
         lctx.font = '34px Roboto, sans-serif';
+        w = Math.max(w, lctx.measureText(line2).width + 40);
+      }
+      if (lines.length) w = LW - 8;
+      w = Math.min(LW - 8, w);
+      const h = 64 + (line2 ? 46 : 0) + (lines.length ? lines.length * 34 + 14 : 0);
+      const x0 = LW / 2 - w / 2;
+      lctx.fillStyle = 'rgba(0,0,0,0.62)';
+      lctx.beginPath();
+      if (lctx.roundRect) lctx.roundRect(x0, 4, w, h, 18); else lctx.rect(x0, 4, w, h);
+      lctx.fill();
+      lctx.textAlign = 'center';
+      lctx.font = 'bold 46px Roboto, sans-serif';
+      lctx.fillStyle = selected ? '#ffd36b' : '#ffffff';
+      lctx.fillText(line1, LW / 2, 52, LW - 30);
+      let y = 52;
+      if (line2) {
+        y += 46;
+        lctx.font = '34px Roboto, sans-serif';
         lctx.fillStyle = '#b9c6e4';
-        lctx.fillText(line2, 256, 100, 480);
+        lctx.fillText(line2, LW / 2, y, LW - 30);
+      }
+      if (lines.length) {
+        lctx.textAlign = 'left';
+        lctx.font = '28px Roboto, sans-serif';
+        lctx.fillStyle = '#e6ebf5';
+        y += 10;
+        for (const l of lines) { y += 34; lctx.fillText(l, x0 + 24, y); }
       }
     }
     gl.bindTexture(gl.TEXTURE_2D, labelTex);
@@ -350,9 +412,15 @@
     gl.uniform2f(U.uTanMax, tan.tanX, tan.tanY);
     gl.uniform2f(U.uTexPx, ewPx, ehPx);
     gl.uniform1f(U.uReticle, 7 * s);
-    gl.uniform2f(U.uLabelPx, 150 * s, 37.5 * s);
-    gl.uniform1f(U.uProgress, gaze.progress);
-    gl.uniform1f(U.uHover, gaze.ptr ? 1 : 0);
+    gl.uniform2f(U.uLabelPx, 184 * s, 92 * s);
+    gl.uniform1f(U.uLabelGap, 7 * s * (tour && guide.arrowOn ? 5.2 : 2.6));
+    gl.uniform1f(U.uArrowOn, tour ? guide.arrowOn : 0);
+    gl.uniform1f(U.uArrowAng, guide.ang);
+    gl.uniform1f(U.uTgtOn, tour ? guide.tgtOn : 0);
+    gl.uniform2f(U.uTgtUV, guide.tgtU, guide.tgtV);
+    gl.uniform1f(U.uTime, (performance.now() / 1000) % 1000);
+    gl.uniform1f(U.uProgress, tour ? 0 : gaze.progress);
+    gl.uniform1f(U.uHover, (gaze.ptr && !tour) ? 1 : 0);
     gl.uniform1f(U.uLabelOn, labelKey && labelKey[0] !== '|' ? 1 : 0);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
@@ -472,6 +540,7 @@
 
     if (mode !== 'vr') {
       stel._core_render(cw / s, ch / s, s);
+      if (tour && mode === 'flat') tourFlat(now);
       return;
     }
 
@@ -485,8 +554,203 @@
       stel.core.fov = 2 * Math.atan(aspect >= 1 ? tan.tanY : tan.tanX);
     }
     stel._core_render(ewPx / s, ehPx / s, s);
-    updateGaze(now, dt, ewPx / s / 2, ehPx / s / 2);
+    if (tour) tourVR(now, tan); else updateGaze(now, dt, ewPx / s / 2, ehPx / s / 2);
     composite(ewPx, ehPx, s, tan, aspect);
+  }
+
+  // ================================================================ TOUR
+  // Mode tour: pengguna dipandu ke objek demi objek dengan panah di sekitar
+  // titik bidik. Data perhentian ada di tours.js.
+  let tour = null;
+  const guide = { arrowOn: 0, ang: 0, tgtOn: 0, tgtU: 0.5, tgtV: 0.5 };
+
+  const hasTarget = (st) => !!(st && (st.obj || st.radec));
+
+  // Arah target dalam kerangka OBSERVED engine (x=Utara, y=Timur, z=Atas).
+  function tourTargetVec(st) {
+    let rd = null;
+    try {
+      if (st.obj) {
+        const o = stel.getObj(st.obj);
+        if (!o) return null;
+        rd = o.getInfo('radec');
+        o.destroy();
+      } else if (st.radec) {
+        const a = st.radec[0] * D2R, d = st.radec[1] * D2R;
+        rd = [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d), 0];
+      } else return null;
+      const v = stel.convertFrame(stel.core.observer, 'ICRF', 'OBSERVED', rd);
+      const l = Math.hypot(v[0], v[1], v[2]) || 1;
+      return [v[0] / l, v[1] / l, v[2] / l];
+    } catch (e) { return null; }
+  }
+
+  // Proyeksikan arah t ke sumbu kamera yang sedang tampil: [kanan, atas, depan].
+  function camScreen(t) {
+    const o = stel.core.observer, y = o.yaw, p = o.pitch, ro = o.roll || 0;
+    const f = [Math.cos(p) * Math.cos(y), Math.cos(p) * Math.sin(y), Math.sin(p)];
+    const r0 = [-Math.sin(y), Math.cos(y), 0];
+    const u0 = [-Math.sin(p) * Math.cos(y), -Math.sin(p) * Math.sin(y), Math.cos(p)];
+    const c = Math.cos(ro), s = Math.sin(ro);
+    const r = r0.map((x, i) => x * c - u0[i] * s);
+    const u = u0.map((x, i) => x * c + r0[i] * s);
+    return [dot(t, r), dot(t, u), dot(t, f)];
+  }
+
+  function dirHint(sx, sy, sz, off) {
+    const deg = Math.round(off) + '°';
+    if (sz < -0.3) return 'Berbalik ke ' + (sx >= 0 ? 'kanan' : 'kiri') + ' · ' + deg;
+    const L = Math.hypot(sx, sy) || 1;
+    const parts = [];
+    if (Math.abs(sx) / L > 0.38) parts.push(sx > 0 ? 'kanan' : 'kiri');
+    if (Math.abs(sy) / L > 0.38) parts.push(sy > 0 ? 'atas' : 'bawah');
+    return 'Arahkan ke ' + parts.join(' ') + ' · ' + deg;
+  }
+
+  function tourCounts() {
+    const stops = tour.def.stops;
+    const targets = stops.filter(hasTarget);
+    const n = stops.slice(0, tour.i + 1).filter(hasTarget).length;
+    return { n: n, total: targets.length };
+  }
+
+  function tourEnterStop() {
+    const st = tour.def.stops[tour.i];
+    tour.found = !hasTarget(st);
+    tour.tgt = null; tour.tgtAt = 0; tour.below = null;
+    guide.arrowOn = 0; guide.tgtOn = 0;
+    labelKey = ''; flatKey = '';
+    try { stel.core.selection = null; } catch (e) { /* */ }
+    stel.core.landscapes.visible = !!cfg.landscape;
+    // Di layar biasa, penunjuk engine membantu menemukan objek.
+    if (mode === 'flat' && st.obj) {
+      const o = stel.getObj(st.obj);
+      if (o) { stel.core.selection = o; o.destroy(); }
+    }
+  }
+
+  function startTour(key) {
+    if (!stel || !window.TOURS || !TOURS[key]) return;
+    tour = { key: key, def: TOURS[key], i: 0, found: false, lastTap: 0, tgt: null, tgtAt: 0 };
+    // Langit siang dimatikan sementara supaya objek terlihat.
+    const sun = tourTargetVec({ obj: 'NAME Sun' });
+    tour.daytime = !!(sun && sun[2] > Math.sin(-6 * D2R));
+    if (tour.daytime) stel.core.atmosphere.visible = false;
+    if (key === 'zodiak') {
+      stel.core.constellations.lines_visible = true;
+      stel.core.constellations.labels_visible = true;
+    }
+    if (cfg.tourMode === 'flat') {
+      enterFlat();
+      $('#flat-hud').hidden = true;
+      $('#tour-hud').hidden = false;
+    } else {
+      enterVR();
+    }
+    tourEnterStop();
+  }
+
+  function tourCleanup() {
+    tour = null;
+    guide.arrowOn = 0; guide.tgtOn = 0;
+    $('#tour-hud').hidden = true;
+    labelKey = '';
+    try { stel.core.selection = null; } catch (e) { /* */ }
+    applySky();
+  }
+
+  function tourNext() {
+    if (!tour) return;
+    tour.i++;
+    if (tour.i >= tour.def.stops.length) { showMenu(); return; }
+    tourEnterStop();
+  }
+
+  // Sentuhan / tombol Cardboard saat tour.
+  function tourTap() {
+    if (!tour) return;
+    const st = tour.def.stops[tour.i];
+    const now = performance.now();
+    if (tour.found || !hasTarget(st)) { tourNext(); return; }
+    if (now - tour.lastTap < 450) { tourNext(); return; } // ketuk dua kali = lewati
+    tour.lastTap = now;
+  }
+
+  // Hitung status tour untuk frame ini (dipakai VR maupun layar biasa).
+  function tourState(now) {
+    const st = tour.def.stops[tour.i];
+    const last = tour.i === tour.def.stops.length - 1;
+    if (!hasTarget(st)) {
+      guide.arrowOn = 0; guide.tgtOn = 0;
+      return { title: st.title, line2: last ? 'Sentuh untuk kembali ke menu'
+               : 'Sentuh untuk mulai · ketuk dua kali untuk melewati target',
+               body: st.body, found: true, sxyz: null };
+    }
+    if (!tour.tgt || now - tour.tgtAt > 500) { tour.tgt = tourTargetVec(st); tour.tgtAt = now; }
+    const c = tourCounts();
+    const title = st.title + '  (' + c.n + '/' + c.total + ')';
+    const t = tour.tgt;
+    if (!t) {
+      guide.arrowOn = 0; guide.tgtOn = 0;
+      return { title: title, line2: 'Objek tidak tersedia · sentuh untuk lanjut', body: '', found: true, sxyz: null };
+    }
+    const below = t[2] < 0;
+    if (below !== tour.below) {
+      tour.below = below;
+      stel.core.landscapes.visible = below ? false : !!cfg.landscape;
+    }
+    const sxyz = camScreen(t);
+    const off = Math.acos(Math.max(-1, Math.min(1, sxyz[2]))) / D2R;
+    if (!tour.found && off < (st.r || 5)) {
+      tour.found = true;
+      labelKey = ''; flatKey = '';
+      if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
+      if (st.obj) {
+        const o = stel.getObj(st.obj);
+        if (o) { stel.core.selection = o; o.destroy(); }
+      }
+    }
+    guide.arrowOn = tour.found ? 0 : 1;
+    // Target di belakang: panah mendatar (berbalik kiri/kanan), searah petunjuk teks.
+    guide.ang = sxyz[2] < -0.3 ? (sxyz[0] >= 0 ? 0 : Math.PI) : Math.atan2(sxyz[1], sxyz[0]);
+    const bh = below ? ' · di bawah cakrawala' : '';
+    if (tour.found) {
+      return { title: title, line2: (st.sub ? st.sub + ' · ' : '') + '✓ Ditemukan' + bh,
+               body: st.body + '\n(Sentuh untuk lanjut)', found: true, sxyz: sxyz };
+    }
+    return { title: title, line2: dirHint(sxyz[0], sxyz[1], sxyz[2], off) + bh,
+             body: '', found: false, sxyz: sxyz };
+  }
+
+  function tourVR(now, tan) {
+    const ts = tourState(now);
+    guide.tgtOn = 0;
+    if (ts.sxyz && ts.sxyz[2] > 0.05) {
+      const u = 0.5 + 0.5 * (ts.sxyz[0] / ts.sxyz[2]) / tan.tanX;
+      const v = 0.5 + 0.5 * (ts.sxyz[1] / ts.sxyz[2]) / tan.tanY;
+      if (u > 0.02 && u < 0.98 && v > 0.02 && v < 0.98) { guide.tgtOn = 1; guide.tgtU = u; guide.tgtV = v; }
+    }
+    updateLabel(ts.title, ts.line2, ts.found && !!ts.sxyz, ts.body);
+  }
+
+  // Untuk pengujian/debug dari konsol.
+  window.__tourDebug = () => ({ tour: tour && { key: tour.key, i: tour.i, found: tour.found, tgt: tour.tgt },
+                                 guide: Object.assign({}, guide), tourTap: tourTap });
+
+  let flatKey = '';
+  function tourFlat(now) {
+    const ts = tourState(now);
+    $('#tour-ring').classList.toggle('found', !guide.arrowOn);
+    $('#tour-ring').hidden = !ts.sxyz;
+    $('#tour-arrow').style.transform = 'rotate(' + (-guide.ang) + 'rad)';
+    const key = ts.title + '|' + ts.line2 + '|' + ts.body;
+    if (key === flatKey) return;
+    flatKey = key;
+    $('#tc-title').textContent = ts.title;
+    $('#tc-hint').textContent = ts.line2;
+    $('#tc-body').textContent = ts.body.replace('\n(Sentuh untuk lanjut)', '');
+    $('#tour-next').disabled = !ts.found;
+    $('#tour-next').textContent = tour.i >= tour.def.stops.length - 1 ? 'Selesai' : 'Lanjut ▶';
   }
 
   // ================================================================ MODE
@@ -527,6 +791,7 @@
   }
 
   function showMenu() {
+    if (tour) tourCleanup();
     mode = 'menu';
     menu.hidden = false; touch.hidden = true; $('#btn-exit').hidden = true; $('#flat-hud').hidden = true;
     if (stel) { stel.core.projection = 2; stel.core.fov = 80 * D2R; stel.core.observer.roll = 0; }
@@ -555,6 +820,7 @@
   touch.addEventListener('touchstart', (e) => {
     e.preventDefault();
     if (e.touches.length >= 2) { showMenu(); return; }
+    if (tour) { tourTap(); return; }
     const ew = Math.floor(canvas.width / 2) / cfg.renderScale;
     const eh = canvas.height / cfg.renderScale;
     if (!selectAt(ew / 2, eh / 2)) stel.core.selection = null;
@@ -576,7 +842,9 @@
     stel.core.observer.pitch = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, drag.pitch + dy * k));
   });
   window.addEventListener('mouseup', () => {
-    if (drag && !drag.moved && mode === 'vr') {
+    if (drag && !drag.moved && mode === 'vr' && tour) {
+      tourTap();
+    } else if (drag && !drag.moved && mode === 'vr') {
       const ew = Math.floor(canvas.width / 2) / cfg.renderScale;
       selectAt(ew / 2, canvas.height / cfg.renderScale / 2);
       labelKey = '';
@@ -661,6 +929,28 @@
     $('#btn-gyro').textContent = 'Sensor: ' + (gyroFlat ? 'nyala' : 'mati');
     if (!gyroFlat) stel.core.observer.roll = 0;
   });
+  // ---------------------------------------------------------------- tour (menu)
+  (function buildTourMenu() {
+    const box = $('#tour-list');
+    if (!box || !window.TOURS) return;
+    for (const key of Object.keys(TOURS)) {
+      const t = TOURS[key];
+      const n = t.stops.filter(hasTarget).length;
+      const b = document.createElement('button');
+      b.className = 'tour-btn';
+      b.dataset.tour = key;
+      b.innerHTML = '<b>' + esc(t.title) + '</b><span>' + esc(t.desc) + ' · ' + n + ' objek</span>';
+      b.addEventListener('click', () => startTour(key));
+      box.appendChild(b);
+    }
+    const sel = $('#tour-mode');
+    sel.value = cfg.tourMode;
+    sel.addEventListener('change', () => { cfg.tourMode = sel.value; save(); });
+    $('#tour-next').addEventListener('click', tourNext);
+    $('#tour-skip').addEventListener('click', tourNext);
+    $('#tour-quit').addEventListener('click', showMenu);
+  })();
+
   // ---------------------------------------------------------------- atribusi
   function esc(t) {
     return String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
