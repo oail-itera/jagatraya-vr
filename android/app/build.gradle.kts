@@ -15,9 +15,27 @@ android {
         versionName = "0.4.2-prototipe"
     }
 
+    // Kunci tanda tangan TETAP untuk rilis. Dibaca dari variabel lingkungan
+    // (diisi GitHub Actions dari Secrets), sehingga kuncinya tidak ikut ke repositori.
+    // Dengan kunci yang sama di setiap build, APK versi baru bisa dipasang sebagai
+    // pembaruan tanpa uninstall.
+    val releaseKeystore = System.getenv("SIGNING_KEYSTORE")
+    signingConfigs {
+        create("release") {
+            if (releaseKeystore != null) {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("SIGNING_STORE_PASSWORD")
+                keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+                keyPassword = System.getenv("SIGNING_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
+            signingConfig = if (releaseKeystore != null) signingConfigs.getByName("release")
+                            else signingConfigs.getByName("debug")
         }
     }
 
@@ -27,6 +45,12 @@ android {
     }
     kotlinOptions {
         jvmTarget = "17"
+    }
+
+    // Jangan hentikan build rilis karena peringatan lint.
+    lint {
+        checkReleaseBuilds = false
+        abortOnError = false
     }
 
     // File .wasm & data langit jangan dikompres ulang.

@@ -6,3 +6,8 @@ android/local.properties
 *.iml
 engine/build/
 engine/.sconsign.dblite
+
+# Kunci tanda tangan jangan pernah di-commit
+*.jks
+*.keystore
+ks.txt

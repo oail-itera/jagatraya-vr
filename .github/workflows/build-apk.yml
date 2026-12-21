@@ -1,6 +1,8 @@
 # Build APK jagatraya VR otomatis di GitHub.
 # - Setiap push: APK ada di tab Actions > run > Artifacts
 # - Setiap rilis diterbitkan: APK otomatis dilampirkan ke rilis tersebut
+# APK ditandatangani dengan kunci TETAP dari Secrets (SIGNING_*), sehingga
+# versi baru bisa dipasang sebagai pembaruan tanpa harus uninstall.
 name: Build APK
 
 on:
@@ -15,6 +17,11 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      KS_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+      SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+      SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+      SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
 
@@ -29,28 +36,40 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Build APK (debug)
+      - name: Siapkan kunci tanda tangan
+        if: env.KS_B64 != ''
+        run: |
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "SIGNING_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+
+      - name: Peringatan bila kunci belum diatur
+        if: env.KS_B64 == ''
+        run: echo "::warning::Secret SIGNING_KEYSTORE_BASE64 belum diatur. APK ditandatangani kunci debug sementara, sehingga tidak bisa dipasang sebagai pembaruan."
+
+      - name: Build APK (release)
         working-directory: android
         run: |
           chmod +x gradlew
           for i in 1 2 3; do
-            ./gradlew assembleDebug --no-daemon --stacktrace && exit 0
+            ./gradlew assembleRelease --no-daemon --stacktrace && exit 0
             echo "Percobaan $i gagal, coba lagi 30 detik lagi..."
             sleep 30
           done
           exit 1
 
+      - name: Beri nama APK
+        run: |
+          NAME="jagatraya-vr-${{ github.event.release.tag_name || github.sha }}"
+          cp android/app/build/outputs/apk/release/app-release.apk "$NAME.apk"
+          echo "APK_NAME=$NAME.apk" >> "$GITHUB_ENV"
+
       - uses: actions/upload-artifact@v4
         with:
           name: JagatrayaVR-apk
-          path: android/app/build/outputs/apk/debug/*.apk
-
-      - name: Beri nama APK sesuai versi rilis
-        if: github.event_name == 'release'
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk "jagatraya-vr-${{ github.event.release.tag_name }}.apk"
+          path: ${{ env.APK_NAME }}
 
       - name: Lampirkan APK ke rilis
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@v2
         with:
-          files: jagatraya-vr-${{ github.event.release.tag_name }}.apk
+          files: ${{ env.APK_NAME }}
