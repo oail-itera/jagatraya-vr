@@ -1,0 +1,10 @@
+hips_order            = 0
+hips_order_min        = 0
+hips_tile_width       = 512
+hips_tile_format      = webp
+dataproduct_type      = image
+obs_title             = mars
+type                  = planet
+hips_frame            = mars
+obs_copyright         = Solar System Scope (CC BY 4.0)
+obs_description       = Texture from Solar System Scope (www.solarsystemscope.com/textures), CC BY 4.0, resized; converted to HiPS for jagatraya VR.

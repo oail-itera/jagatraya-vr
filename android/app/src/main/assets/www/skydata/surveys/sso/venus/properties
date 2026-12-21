@@ -1,0 +1,10 @@
+hips_order            = 0
+hips_order_min        = 0
+hips_tile_width       = 512
+hips_tile_format      = webp
+dataproduct_type      = image
+obs_title             = venus
+type                  = planet
+hips_frame            = venus
+obs_copyright         = Tim JagatRaya VR (AGPL v3)
+obs_description       = Procedural cloud-top texture made for jagatraya VR.

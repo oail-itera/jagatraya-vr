@@ -7,6 +7,9 @@
  *   radec : [RA, Dec] dalam derajat (J2000), untuk arah yang bukan objek
  * atau tidak punya target sama sekali (kartu pembuka/penutup).
  * r     : radius "ditemukan" dalam derajat (bawaan 5°).
+ * zoom  : true = setelah ditemukan, objek diperbesar (teropong di VR).
+ * zf    : bagian lingkaran teropong yang diisi piringan objek (bawaan 0,6).
+ * hold  : lama minimal (detik) sebelum lanjut ke objek berikutnya.
  */
 window.TOURS = {
   zodiak: {
@@ -50,21 +53,21 @@ window.TOURS = {
     stops: [
       { title: 'Tour Planet-Planet',
         body: 'Planet berpindah posisi dari hari ke hari, jadi posisinya dihitung sesuai waktu dan lokasi Anda sekarang. Ikuti panah untuk menemukannya.' },
-      { title: 'Bulan', sub: 'Satelit alami Bumi', obj: 'NAME Moon', r: 5,
+      { title: 'Bulan', sub: 'Satelit alami Bumi', obj: 'NAME Moon', r: 5, zoom: true, zf: 0.75, hold: 10,
         body: 'Berjarak rata-rata sekitar 384.400 km. Bulan selalu menghadapkan sisi yang sama ke Bumi karena kala rotasinya sama dengan kala revolusinya.' },
-      { title: 'Merkurius', sub: 'Planet terdekat dari Matahari', obj: 'NAME Mercury',
+      { title: 'Merkurius', sub: 'Planet terdekat dari Matahari', obj: 'NAME Mercury', zoom: true, hold: 10,
         body: 'Mengelilingi Matahari hanya dalam 88 hari. Karena selalu dekat Matahari, Merkurius hanya bisa dilihat sebentar saat senja atau fajar.' },
-      { title: 'Venus', sub: 'Bintang Kejora', obj: 'NAME Venus',
+      { title: 'Venus', sub: 'Bintang Kejora', obj: 'NAME Venus', zoom: true, hold: 10,
         body: 'Benda paling terang di langit malam setelah Bulan, dikenal sebagai Bintang Kejora atau Bintang Timur. Atmosfernya yang tebal membuat permukaannya sekitar 460 °C, terpanas di tata surya.' },
-      { title: 'Mars', sub: 'Planet Merah', obj: 'NAME Mars',
+      { title: 'Mars', sub: 'Planet Merah', obj: 'NAME Mars', zoom: true, hold: 10,
         body: 'Warnanya berasal dari oksida besi (karat) di permukaannya. Mars memiliki Olympus Mons, gunung berapi terbesar yang diketahui di tata surya.' },
-      { title: 'Jupiter', sub: 'Planet terbesar', obj: 'NAME Jupiter',
+      { title: 'Jupiter', sub: 'Planet terbesar', obj: 'NAME Jupiter', zoom: true, hold: 10,
         body: 'Raksasa gas dengan Bintik Merah Besar, badai yang lebih besar dari Bumi. Dengan binokuler, Anda bisa melihat empat satelit Galileo di sampingnya.' },
-      { title: 'Saturnus', sub: 'Planet bercincin', obj: 'NAME Saturn',
+      { title: 'Saturnus', sub: 'Planet bercincin', obj: 'NAME Saturn', zoom: true, zf: 0.3, hold: 10,
         body: 'Cincinnya tersusun dari bongkahan es dan batuan, dan sudah terlihat dengan teleskop kecil. Kerapatan rata-rata Saturnus lebih rendah daripada air.' },
-      { title: 'Uranus', sub: 'Raksasa es', obj: 'NAME Uranus',
+      { title: 'Uranus', sub: 'Raksasa es', obj: 'NAME Uranus', zoom: true, hold: 10,
         body: 'Sangat redup, di batas penglihatan mata telanjang. Sumbu rotasinya miring sekitar 98°, sehingga Uranus seolah berputar sambil "rebahan". Ditemukan William Herschel pada 1781.' },
-      { title: 'Neptunus', sub: 'Planet terjauh', obj: 'NAME Neptune',
+      { title: 'Neptunus', sub: 'Planet terjauh', obj: 'NAME Neptune', zoom: true, hold: 10,
         body: 'Perlu binokuler atau teleskop untuk melihatnya. Neptunus ditemukan pada 1846 berkat perhitungan matematika dari gangguan orbit Uranus. Anginnya termasuk yang tercepat di tata surya.' },
       { title: 'Tour selesai',
         body: 'Anda sudah mengunjungi Bulan dan tujuh planet.' },

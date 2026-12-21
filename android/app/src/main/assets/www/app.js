@@ -192,7 +192,8 @@
   }
 
   // ================================================================ GL KOMPOSIT
-  let gl = null, prog = null, quadBuf = null, skyTex = null, labelTex = null;
+  let gl = null, prog = null, quadBuf = null, skyTex = null, labelTex = null, zoomTex = null;
+  let zoomTexW = 0, zoomTexH = 0;
   let skyTexW = 0, skyTexH = 0;
   const U = {};
 
@@ -203,7 +204,8 @@
   const FS = `
     precision highp float;
     varying vec2 vPos;
-    uniform sampler2D uSky, uLabel;
+    uniform sampler2D uSky, uLabel, uZoom;
+    uniform float uZoomOn, uZoomR, uZoomA;
     uniform float uAspect, uLensOffset, uScale, uProgress, uReticle, uLabelOn, uHover;
     uniform float uArrowOn, uArrowAng, uTgtOn, uTime, uLabelGap;
     uniform vec2 uK, uTanMax, uTexPx, uLabelPx, uTgtUV;
@@ -218,10 +220,24 @@
       }
       vec3 col = texture2D(uSky, uv).rgb;
 
-      // Titik bidik + cincin progres (digambar di ruang gambar, ikut terdistorsi).
       vec2 d = (uv - 0.5) * uTexPx;
       float rr = length(d);
       float w = uReticle * 0.18;
+
+      // Teropong: lingkaran tengah berisi tampilan yang diperbesar.
+      if (uZoomOn > 0.5) {
+        if (rr < uZoomR) {
+          vec2 zuv = 0.5 + vec2(d.x * uTexPx.y / uTexPx.x, d.y) / (2.0 * uZoomR);
+          col = mix(col, texture2D(uZoom, zuv).rgb, uZoomA);
+        }
+        float edge = 1.0 - smoothstep(0.0, w * 1.6, abs(rr - uZoomR));
+        col = mix(col, vec3(0.4, 0.9, 1.0), edge * uZoomA);
+        float az01 = fract(atan(d.x, d.y) / 6.2831853 + 1.0);
+        float zarc = (1.0 - smoothstep(0.0, w * 1.6, abs(rr - uZoomR - w * 5.0))) * step(az01, uProgress);
+        col = mix(col, vec3(1.0, 0.78, 0.25), zarc);
+      } else {
+
+      // Titik bidik + cincin progres (digambar di ruang gambar, ikut terdistorsi).
       float ring = 1.0 - smoothstep(0.0, w, abs(rr - uReticle));
       col = mix(col, mix(vec3(0.8), vec3(0.45, 0.85, 1.0), uHover), ring * 0.85);
       float dotc = 1.0 - smoothstep(0.0, w, rr - w);
@@ -229,6 +245,7 @@
       float a01 = fract(atan(d.x, d.y) / 6.2831853 + 1.0);
       float arc = (1.0 - smoothstep(0.0, w * 1.2, abs(rr - uReticle * 1.55))) * step(a01, uProgress);
       col = mix(col, vec3(1.0, 0.78, 0.25), arc);
+      }
 
       // Pengarah tour: lingkaran + panah yang menunjuk ke target.
       if (uArrowOn > 0.5) {
@@ -280,7 +297,7 @@
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     ['uSky', 'uLabel', 'uAspect', 'uLensOffset', 'uScale', 'uProgress', 'uReticle', 'uLabelOn',
      'uHover', 'uK', 'uTanMax', 'uTexPx', 'uLabelPx', 'uArrowOn', 'uArrowAng', 'uTgtOn', 'uTgtUV',
-     'uTime', 'uLabelGap'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+     'uTime', 'uLabelGap', 'uZoom', 'uZoomOn', 'uZoomR', 'uZoomA'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
 
     quadBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
@@ -297,6 +314,7 @@
       return t;
     };
     skyTex = mkTex();
+    zoomTex = mkTex();
     labelTex = mkTex();
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     gl.bindTexture(gl.TEXTURE_2D, null);
@@ -414,11 +432,24 @@
     gl.uniform2f(U.uTanMax, tan.tanX, tan.tanY);
     gl.uniform2f(U.uTexPx, ewPx, ehPx);
     gl.uniform1f(U.uReticle, 7 * s);
-    gl.uniform2f(U.uLabelPx, 184 * s, 92 * s);
-    gl.uniform1f(U.uLabelGap, 7 * s * (tour && guide.arrowOn ? 5.2 : 2.6));
+    const zr = 0.21 * ehPx;
+    if (zoomVR.on) {
+      gl.uniform2f(U.uLabelPx, 168 * s, 84 * s);
+      gl.uniform1f(U.uLabelGap, zr + 8 * s);
+    } else {
+      gl.uniform2f(U.uLabelPx, 184 * s, 92 * s);
+      gl.uniform1f(U.uLabelGap, 7 * s * (tour && guide.arrowOn ? 5.2 : 2.6));
+    }
+    gl.uniform1f(U.uZoomOn, zoomVR.on ? 1 : 0);
+    gl.uniform1f(U.uZoomR, zr);
+    gl.uniform1f(U.uZoomA, zoomVR.alpha);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, zoomTex);
+    gl.uniform1i(U.uZoom, 2);
+    gl.activeTexture(gl.TEXTURE1);
     gl.uniform1f(U.uArrowOn, tour ? guide.arrowOn : 0);
     gl.uniform1f(U.uArrowAng, guide.ang);
-    gl.uniform1f(U.uTgtOn, tour ? guide.tgtOn : 0);
+    gl.uniform1f(U.uTgtOn, (tour && !zoomVR.on) ? guide.tgtOn : 0);
     gl.uniform2f(U.uTgtUV, guide.tgtU, guide.tgtV);
     gl.uniform1f(U.uTime, (performance.now() / 1000) % 1000);
     gl.uniform1f(U.uProgress, tour ? (tour.cdFrac || 0) : gaze.progress);
@@ -438,6 +469,8 @@
     // 3) Bereskan state supaya engine tidak terganggu.
     gl.disableVertexAttribArray(0);
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, null);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, null);
@@ -541,6 +574,7 @@
     stel._core_update();
 
     if (mode !== 'vr') {
+      if (tour && tour.zoom && mode === 'flat') { zoomFlat(now); stel._core_update(); }
       stel._core_render(cw / s, ch / s, s);
       if (tour && mode === 'flat') tourFlat(now);
       return;
@@ -549,12 +583,12 @@
     const ewPx = Math.floor(cw / 2), ehPx = ch;
     const aspect = ewPx / ehPx;
     const tan = eyeTan(aspect);
+    // Untuk proyeksi perspektif engine, 'fov' = sudut pada sisi terpendek.
+    const mainFov = 2 * Math.atan(aspect >= 1 ? tan.tanY : tan.tanX);
     const fovKey = tan.tanX.toFixed(4) + '/' + aspect.toFixed(4);
-    if (fovKey !== curFovKey) {
-      curFovKey = fovKey;
-      // Untuk proyeksi perspektif engine, 'fov' = sudut pada sisi terpendek.
-      stel.core.fov = 2 * Math.atan(aspect >= 1 ? tan.tanY : tan.tanX);
-    }
+    if (fovKey !== curFovKey) { curFovKey = fovKey; stel.core.fov = mainFov; }
+    zoomVR.on = false;
+    if (tour && tour.zoom) zoomPassVR(now, ewPx, ehPx, s, mainFov);
     stel._core_render(ewPx / s, ehPx / s, s);
     if (tour) tourVR(now, tan); else updateGaze(now, dt, ewPx / s / 2, ehPx / s / 2);
     composite(ewPx, ehPx, s, tan, aspect);
@@ -625,6 +659,10 @@
 
   function tourEnterStop() {
     const st = tour.def.stops[tour.i];
+    if (tour.zoom) {
+      tour.zoom = null;
+      if (mode === 'flat') stel.core.fov = 80 * D2R;
+    }
     tour.found = !hasTarget(st);
     tour.cdEnd = null; tour.cdFrac = 0;
     if (!hasTarget(st)) {
@@ -667,6 +705,7 @@
 
   function tourCleanup() {
     tour = null;
+    zoomVR.on = false;
     guide.arrowOn = 0; guide.tgtOn = 0;
     $('#tour-hud').hidden = true;
     labelKey = '';
@@ -735,7 +774,8 @@
         const o = stel.getObj(st.obj);
         if (o) { stel.core.selection = o; o.destroy(); }
       }
-      tourCountdown(cfg.tourNextSec);
+      if (st.zoom) startZoom(st);
+      tourCountdown(Math.max(cfg.tourNextSec, st.hold || 0));
     }
     guide.arrowOn = tour.found ? 0 : 1;
     // Target di belakang: panah mendatar (berbalik kiri/kanan), searah petunjuk teks.
@@ -748,6 +788,74 @@
     }
     return { title: title, line2: dirHint(sxyz[0], sxyz[1], sxyz[2], off) + bh,
              body: '', found: false, sxyz: sxyz };
+  }
+
+  // ---- Zoom planet (teropong di VR, layar penuh di layar biasa)
+  const zoomVR = { on: false, alpha: 0 };
+
+  // Arah apparent objek saat ini (kerangka OBSERVED), dihitung ulang tiap frame
+  // karena pada perbesaran tinggi rotasi langit beberapa detik busur pun terlihat.
+  function objDir(name) {
+    const o = stel.getObj(name);
+    if (!o) return null;
+    const v = stel.convertFrame(stel.core.observer, 'ICRF', 'OBSERVED', o.getInfo('radec'));
+    o.destroy();
+    const l = Math.hypot(v[0], v[1], v[2]) || 1;
+    return [v[0] / l, v[1] / l, v[2] / l];
+  }
+
+  function startZoom(st) {
+    const o = stel.getObj(st.obj);
+    if (!o) return;
+    let r = 0;
+    try { r = o.getInfo('radius') || 0; } catch (e) { /* */ }
+    o.destroy();
+    if (!(r > 0)) return;
+    const f = Math.max(2.5e-5, 2 * r / (st.zf || 0.6));
+    tour.zoom = { obj: st.obj, fov: f, fovStart: 0.12, t0: performance.now() };
+  }
+
+  function zoomFov(z, now) {
+    const k = Math.min(1, (now - z.t0) / 1800);
+    const e = k * k * (3 - 2 * k);
+    return Math.exp(Math.log(z.fovStart) * (1 - e) + Math.log(z.fov) * e);
+  }
+
+  function zoomPassVR(now, ewPx, ehPx, s, mainFov) {
+    const z = tour.zoom;
+    const dir = objDir(z.obj);
+    if (!dir) return;
+    const obs = stel.core.observer;
+    const sy = obs.yaw, sp = obs.pitch;
+    obs.yaw = Math.atan2(dir[1], dir[0]);
+    obs.pitch = Math.asin(dir[2]);
+    stel.core.fov = zoomFov(z, now);
+    stel._core_update();
+    stel._core_render(ewPx / s, ehPx / s, s);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, zoomTex);
+    if (ewPx !== zoomTexW || ehPx !== zoomTexH) {
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, ewPx, ehPx, 0, gl.RGB, gl.UNSIGNED_BYTE, null);
+      zoomTexW = ewPx; zoomTexH = ehPx;
+    }
+    gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, ewPx, ehPx);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    obs.yaw = sy; obs.pitch = sp;
+    stel.core.fov = mainFov;
+    stel._core_update();
+    zoomVR.on = true;
+    zoomVR.alpha = Math.min(1, (now - z.t0) / 500);
+  }
+
+  function zoomFlat(now) {
+    const z = tour.zoom;
+    const dir = objDir(z.obj);
+    if (!dir) return;
+    stel.core.observer.yaw = Math.atan2(dir[1], dir[0]);
+    stel.core.observer.pitch = Math.asin(dir[2]);
+    z.fovStart = z.fovStartFlat || (z.fovStartFlat = stel.core.fov);
+    stel.core.fov = zoomFov(z, now);
   }
 
   function tourVR(now, tan) {
@@ -771,7 +879,7 @@
     const ts = tourState(now);
     if (!ts) return;
     $('#tour-ring').classList.toggle('found', !guide.arrowOn);
-    $('#tour-ring').hidden = !ts.sxyz;
+    $('#tour-ring').hidden = !ts.sxyz || !!tour.zoom;
     $('#tour-arrow').style.transform = 'rotate(' + (-guide.ang) + 'rad)';
     const key = ts.title + '|' + ts.line2 + '|' + ts.body;
     if (key === flatKey) return;
@@ -1080,6 +1188,8 @@
       c.planets.addDataSource({ url: b + 'surveys/sso/moon', key: 'moon' });
       c.planets.addDataSource({ url: b + 'surveys/sso/sun', key: 'sun' });
       c.planets.addDataSource({ url: b + 'surveys/sso/moon', key: 'default' });
+      for (const pl of ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune'])
+        c.planets.addDataSource({ url: b + 'surveys/sso/' + pl, key: pl });
       s.setFont('regular', 'fonts/Roboto-Regular.ttf', 1.38);
       s.setFont('bold', 'fonts/Roboto-Bold.ttf', 1.38);
       c.observer.pitch = 30 * D2R;

@@ -66,6 +66,10 @@ Menu **Tour langit** berisi tour Zodiak (12 rasi), Planet-Planet (Bulan dan 7 pl
 sesuai waktu dan lokasi saat itu. Setelah ditemukan, muncul kartu penjelasan. Di mode Cardboard tour berjalan otomatis: hitung mundur
 15 detik sebelum mulai dan 5 detik ke objek berikutnya (bisa diatur di menu). Data tour ada di `www/tours.js`.
 
+Di Tour Planet-Planet, setelah objek ditemukan muncul **teropong**: lingkaran di tengah pandangan
+yang memperbesar Bulan atau planet dengan tekstur aslinya (Solar System Scope, CC BY 4.0), lengkap
+dengan fase dan cincin Saturnus. Tekstur planet ada di `www/skydata/surveys/sso/` dalam format HiPS.
+
 ## Penyetelan lensa
 
 Menu **Lensa Cardboard**: k1/k2 (kekuatan distorsi), skala tampilan, geser pusat lensa

@@ -110,6 +110,15 @@ Aplikasi ini memakai perangkat lunak dan data berikut. Teks lisensi lengkap ada 
 - Lisensi: Didistribusikan bersama Stellarium Web Engine
 - Sumber: https://github.com/Stellarium/stellarium-web-engine
 
+### Tekstur Merkurius, Mars, Jupiter, Saturnus, Uranus, dan Neptunus
+- Hak cipta / pembuat: © 2010–2017 Solar System Scope (salinan berukuran 1638×819 dari contoh Qt 3D); diubah ke format HiPS oleh Tim JagatRaya VR
+- Lisensi: CC BY 4.0
+- Sumber: https://www.solarsystemscope.com/textures/
+
+### Tekstur awan Venus
+- Hak cipta / pembuat: Dibuat secara prosedural oleh Tim JagatRaya VR
+- Lisensi: GNU AGPL v3.0 (bagian dari jagatraya VR)
+
 ### Tekstur Bulan
 - Hak cipta / pembuat: Oleg Pluton (Helleformer), dari data NASA (domain publik)
 - Lisensi: CC BY 4.0
