@@ -69,6 +69,11 @@ sesuai waktu dan lokasi saat itu. Setelah ditemukan, muncul kartu penjelasan. Di
 Di Tour Planet-Planet, setelah objek ditemukan muncul **teropong**: lingkaran di tengah pandangan
 yang memperbesar Bulan atau planet dengan tekstur aslinya (Solar System Scope, CC BY 4.0), lengkap
 dengan fase dan cincin Saturnus. Tekstur planet ada di `www/skydata/surveys/sso/` dalam format HiPS.
+Teropong juga dipakai di Tour Zodiak (menampilkan ilustrasi rasi) dan Tour Bima Sakti.
+
+**Suara penjelasan:** setiap objek dinarasikan dalam bahasa Indonesia memakai Text-to-Speech bawaan
+Android (di browser: Web Speech API). Hitung mundur ditahan sampai narasi selesai. Bisa dimatikan dan
+diatur kecepatannya di menu Tour langit.
 
 ## Penyetelan lensa
 

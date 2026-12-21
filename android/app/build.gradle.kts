@@ -11,8 +11,8 @@ android {
         applicationId = "id.jagatrayavr"
         minSdk = 24
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.4.1-prototipe"
+        versionCode = 7
+        versionName = "0.4.2-prototipe"
     }
 
     buildTypes {

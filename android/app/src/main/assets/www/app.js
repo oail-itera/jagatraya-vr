@@ -27,6 +27,8 @@
     tourMode: 'vr',              // vr | flat
     tourStartSec: 15,            // hitung mundur sebelum tour mulai (mode Cardboard)
     tourNextSec: 5,              // jeda setelah objek ditemukan (mode Cardboard)
+    tts: true,                   // suara penjelasan saat tour
+    ttsRate: 1.0,                // kecepatan suara
   };
   const PRESETS = {
     v1: { k1: 0.441, k2: 0.156 },
@@ -594,6 +596,55 @@
     composite(ewPx, ehPx, s, tan, aspect);
   }
 
+  // ================================================================ SUARA (TTS)
+  // Di aplikasi Android memakai TextToSpeech native (WebView tidak punya
+  // speechSynthesis); di browser memakai Web Speech API bila tersedia.
+  const tts = { speaking: false, seq: 0, lastId: null, until: 0 };
+  const hasNativeTTS = () => !!(window.LangitNative && LangitNative.speak);
+  function ttsSupported() {
+    if (hasNativeTTS()) {
+      try { return LangitNative.ttsAvailable ? LangitNative.ttsAvailable() : true; } catch (e) { return false; }
+    }
+    return 'speechSynthesis' in window;
+  }
+  function sayText(t) {
+    return String(t)
+      .replace(/°C/g, ' derajat Celsius').replace(/°/g, ' derajat')
+      .replace(/A\*/g, 'A bintang').replace(/\bM(\d+)/g, 'M $1')
+      .replace(/\bkm\b/g, 'kilometer').replace(/[“”"]/g, '').replace(/–/g, ' sampai ')
+      .replace(/\(([^)]*)\)/g, ', $1,').replace(/\s+/g, ' ').trim();
+  }
+  function speak(text) {
+    if (!cfg.tts || !text) return;
+    const id = 'u' + (++tts.seq);
+    const say = sayText(text);
+    tts.lastId = id; tts.speaking = true;
+    // Batas aman bila callback selesai tidak pernah datang.
+    tts.until = performance.now() + 4000 + say.length * 95 / (cfg.ttsRate || 1);
+    try {
+      if (hasNativeTTS()) {
+        LangitNative.speak(say, id, cfg.ttsRate || 1);
+      } else if (window.speechSynthesis) {
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(say);
+        u.lang = 'id-ID'; u.rate = cfg.ttsRate || 1;
+        const v = speechSynthesis.getVoices().find((x) => /^id|^in/i.test(x.lang));
+        if (v) u.voice = v;
+        u.onend = u.onerror = () => window.__ttsDone(id);
+        speechSynthesis.speak(u);
+      } else tts.speaking = false;
+    } catch (e) { tts.speaking = false; }
+  }
+  function stopSpeak() {
+    tts.speaking = false; tts.lastId = null;
+    try {
+      if (hasNativeTTS()) LangitNative.stopSpeak();
+      else if (window.speechSynthesis) speechSynthesis.cancel();
+    } catch (e) { /* */ }
+  }
+  window.__ttsDone = function (id) { if (id === tts.lastId) tts.speaking = false; };
+  const ttsBusy = (now) => tts.speaking && now < tts.until;
+
   // ================================================================ TOUR
   // Mode tour: pengguna dipandu ke objek demi objek dengan panah di sekitar
   // titik bidik. Data perhentian ada di tours.js.
@@ -668,6 +719,9 @@
     if (!hasTarget(st)) {
       const last = tour.i === tour.def.stops.length - 1;
       tourCountdown(last ? 10 : (tour.i === 0 ? cfg.tourStartSec : cfg.tourNextSec));
+      speak(st.title + '. ' + st.body);
+    } else {
+      speak('Berikutnya, ' + st.title + '. Ikuti panah.');
     }
     tour.tgt = null; tour.tgtAt = 0; tour.below = null;
     guide.arrowOn = 0; guide.tgtOn = 0;
@@ -704,6 +758,7 @@
   }
 
   function tourCleanup() {
+    stopSpeak();
     tour = null;
     zoomVR.on = false;
     guide.arrowOn = 0; guide.tgtOn = 0;
@@ -737,6 +792,8 @@
       tourNext();
       if (!tour) return null;
     }
+    // Selama narasi berbunyi, hitung mundur ditahan supaya penjelasan tidak terpotong.
+    if (tour.cdEnd && ttsBusy(now)) tour.cdEnd = Math.max(tour.cdEnd, now + 1200);
     const left = tour.cdEnd ? Math.max(1, Math.ceil((tour.cdEnd - now) / 1000)) : 0;
     tour.cdFrac = tour.cdEnd ? Math.min(1, 1 - (tour.cdEnd - now) / tour.cdTotal) : 0;
 
@@ -776,13 +833,14 @@
       }
       if (st.zoom) startZoom(st);
       tourCountdown(Math.max(cfg.tourNextSec, st.hold || 0));
+      speak(st.title + (st.sub ? ', ' + st.sub : '') + '. ' + st.body);
     }
     guide.arrowOn = tour.found ? 0 : 1;
     // Target di belakang: panah mendatar (berbalik kiri/kanan), searah petunjuk teks.
     guide.ang = sxyz[2] < -0.3 ? (sxyz[0] >= 0 ? 0 : Math.PI) : Math.atan2(sxyz[1], sxyz[0]);
     const bh = below ? ' · di bawah cakrawala' : '';
     if (tour.found) {
-      const nxt = tour.cdEnd ? ' · lanjut dalam ' + left + ' dtk' : '';
+      const nxt = !tour.cdEnd ? '' : ttsBusy(now) ? ' · 🔊 narasi' : ' · lanjut dalam ' + left + ' dtk';
       return { title: title, line2: '✓ Ditemukan' + bh + nxt,
                body: (st.sub ? st.sub + '. ' : '') + st.body, found: true, sxyz: sxyz };
     }
@@ -805,14 +863,20 @@
   }
 
   function startZoom(st) {
-    const o = stel.getObj(st.obj);
-    if (!o) return;
-    let r = 0;
-    try { r = o.getInfo('radius') || 0; } catch (e) { /* */ }
-    o.destroy();
-    if (!(r > 0)) return;
-    const f = Math.max(2.5e-5, 2 * r / (st.zf || 0.6));
-    tour.zoom = { obj: st.obj, fov: f, fovStart: 0.12, t0: performance.now() };
+    let f = 0;
+    if (st.zfov) {
+      f = st.zfov * D2R;                     // medan pandang tetap (rasi, Bima Sakti)
+    } else if (st.obj) {
+      const o = stel.getObj(st.obj);
+      if (!o) return;
+      let r = 0;
+      try { r = o.getInfo('radius') || 0; } catch (e) { /* */ }
+      o.destroy();
+      if (!(r > 0)) return;
+      f = Math.max(2.5e-5, 2 * r / (st.zf || 0.6));
+    }
+    if (!(f > 0)) return;
+    tour.zoom = { st: st, fov: f, fovStart: Math.min(1.6, Math.max(0.12, f * 2.5)), t0: performance.now() };
   }
 
   function zoomFov(z, now) {
@@ -823,7 +887,7 @@
 
   function zoomPassVR(now, ewPx, ehPx, s, mainFov) {
     const z = tour.zoom;
-    const dir = objDir(z.obj);
+    const dir = tourTargetVec(z.st);
     if (!dir) return;
     const obs = stel.core.observer;
     const sy = obs.yaw, sp = obs.pitch;
@@ -850,11 +914,11 @@
 
   function zoomFlat(now) {
     const z = tour.zoom;
-    const dir = objDir(z.obj);
+    const dir = tourTargetVec(z.st);
     if (!dir) return;
     stel.core.observer.yaw = Math.atan2(dir[1], dir[0]);
     stel.core.observer.pitch = Math.asin(dir[2]);
-    z.fovStart = z.fovStartFlat || (z.fovStartFlat = stel.core.fov);
+    if (!z.flatInit) { z.flatInit = true; z.fovStart = Math.max(z.fovStart, stel.core.fov); }
     stel.core.fov = zoomFov(z, now);
   }
 
@@ -1011,7 +1075,7 @@
     lastTimeSet = 0;
   }
 
-  const fmt = { tourStartSec: 0, tourNextSec: 0, k1: 2, k2: 2, viewScale: 2, lensOffset: 2, renderScale: 2, yawOffsetDeg: 0, timeOffsetH: 2 };
+  const fmt = { ttsRate: 2, tourStartSec: 0, tourNextSec: 0, k1: 2, k2: 2, viewScale: 2, lensOffset: 2, renderScale: 2, yawOffsetDeg: 0, timeOffsetH: 2 };
   function refreshMenu() {
     document.querySelectorAll('[data-num]').forEach((el) => { el.value = cfg[el.dataset.num]; });
     document.querySelectorAll('[data-out]').forEach((el) => {
@@ -1081,6 +1145,8 @@
       b.addEventListener('click', () => startTour(key));
       box.appendChild(b);
     }
+    if (!ttsSupported()) $('#tts-note').textContent = 'Suara tidak tersedia di perangkat/browser ini. Di Android, pasang "Layanan Ucapan Google" dan data suara Bahasa Indonesia.';
+    $('#tts-test').addEventListener('click', () => speak('Halo, ini suara penjelasan jagatraya VR.'));
     const sel = $('#tour-mode');
     sel.value = cfg.tourMode;
     sel.addEventListener('change', () => { cfg.tourMode = sel.value; save(); });

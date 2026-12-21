@@ -54,6 +54,11 @@
         <input type="range" data-num="tourStartSec" min="5" max="30" step="1"></label>
       <label class="range">Jeda ke objek berikutnya (detik): <output data-out="tourNextSec"></output>
         <input type="range" data-num="tourNextSec" min="3" max="20" step="1"></label>
+      <label><input type="checkbox" data-opt="tts"> Suara penjelasan (bahasa Indonesia)</label>
+      <label class="range">Kecepatan suara: <output data-out="ttsRate"></output>
+        <input type="range" data-num="ttsRate" min="0.6" max="1.5" step="0.05"></label>
+      <div class="row small"><button id="tts-test">Tes suara</button></div>
+      <p class="hint" id="tts-note"></p>
       <p class="hint">Di mode Cardboard tour berjalan otomatis dengan hitung mundur. Tombol Cardboard
       (jika ada) mempercepat; ketuk dua kali untuk melewati objek. Di layar biasa, pakai tombol Lanjut.</p>
     </details>

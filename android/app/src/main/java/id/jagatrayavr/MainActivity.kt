@@ -16,6 +16,8 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
 import android.os.Bundle
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.view.Surface
 import android.view.View
 import android.view.WindowInsets
@@ -29,6 +31,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.webkit.WebViewAssetLoader
+import java.util.Locale
 
 class MainActivity : Activity(), SensorEventListener {
 
@@ -45,6 +48,10 @@ class MainActivity : Activity(), SensorEventListener {
     private var haveGravity = false
     private var haveMagnet = false
     private var resumed = false
+
+    // Suara penjelasan tour (Text-to-Speech bawaan Android, bahasa Indonesia).
+    private var tts: TextToSpeech? = null
+    @Volatile private var ttsReady = false
 
     // "hybrid" = game rotation vector + koreksi utara dari akselerometer/kompas,
     // "rv" = rotation vector, "grv" = game rotation vector,
@@ -127,6 +134,7 @@ class MainActivity : Activity(), SensorEventListener {
             }
         }
 
+        initTts()
         web.addJavascriptInterface(Bridge(), "LangitNative")
         web.loadUrl("https://appassets.androidplatform.net/assets/www/index.html")
 
@@ -163,6 +171,29 @@ class MainActivity : Activity(), SensorEventListener {
             }
             "off" -> {}
             else -> rotationSensor?.let { sensorManager.registerListener(this, it, rate) }
+        }
+    }
+
+    private fun initTts() {
+        tts = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                val r = tts?.setLanguage(Locale("id", "ID"))
+                ttsReady = r != TextToSpeech.LANG_MISSING_DATA && r != TextToSpeech.LANG_NOT_SUPPORTED
+                tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {}
+                    override fun onDone(utteranceId: String?) = notifyTtsDone(utteranceId)
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) = notifyTtsDone(utteranceId)
+                    override fun onError(utteranceId: String?, errorCode: Int) = notifyTtsDone(utteranceId)
+                })
+            }
+        }
+    }
+
+    private fun notifyTtsDone(id: String?) {
+        val safe = (id ?: "").replace("'", "")
+        runOnUiThread {
+            web.evaluateJavascript("window.__ttsDone&&window.__ttsDone('$safe')", null)
         }
     }
 
@@ -203,6 +234,8 @@ class MainActivity : Activity(), SensorEventListener {
     }
 
     override fun onDestroy() {
+        tts?.stop()
+        tts?.shutdown()
         web.destroy()
         super.onDestroy()
     }
@@ -313,6 +346,24 @@ class MainActivity : Activity(), SensorEventListener {
         @JavascriptInterface
         fun setVR(on: Boolean) {
             runOnUiThread { hideSystemUi() }
+        }
+
+        @JavascriptInterface
+        fun ttsAvailable(): Boolean = ttsReady
+
+        @JavascriptInterface
+        fun speak(text: String, id: String, rate: Float) {
+            runOnUiThread {
+                val t = tts ?: return@runOnUiThread
+                if (!ttsReady) { notifyTtsDone(id); return@runOnUiThread }
+                t.setSpeechRate(rate)
+                t.speak(text, TextToSpeech.QUEUE_FLUSH, null, id)
+            }
+        }
+
+        @JavascriptInterface
+        fun stopSpeak() {
+            runOnUiThread { tts?.stop() }
         }
 
         @JavascriptInterface
