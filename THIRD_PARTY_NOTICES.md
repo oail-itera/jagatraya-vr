@@ -115,21 +115,6 @@ Aplikasi ini memakai perangkat lunak dan data berikut. Teks lisensi lengkap ada 
 - Lisensi: CC BY 4.0
 - Sumber: https://www.solarsystemscope.com/textures/
 
-### Citra galaksi/nebula: DESI Legacy Imaging Surveys DR10
-- Hak cipta / pembuat: The Legacy Surveys (DECaLS, BASS, MzLS, dan data DECam lain) — NSF NOIRLab, Lawrence Berkeley National Laboratory, dan mitra; HiPS oleh CDS
-- Lisensi: Data publik dengan pencantuman sumber
-- Sumber: https://www.legacysurvey.org/acknowledgment/
-
-### Citra nebula: DECaPS DR2 (bidang galaksi selatan)
-- Hak cipta / pembuat: DECam Plane Survey (Schlafly dkk. 2018; Saydjari dkk. 2023) — NSF NOIRLab/CTIO; HiPS oleh CDS
-- Lisensi: Data publik dengan pencantuman sumber
-- Sumber: https://decaps.skymaps.info
-
-### Citra galaksi/nebula: Pan-STARRS1
-- Hak cipta / pembuat: Pan-STARRS1 Surveys (PS1) dan PS1 public science archive — Institute for Astronomy, University of Hawaii, dan mitra; HiPS oleh CDS
-- Lisensi: Data publik dengan pencantuman sumber
-- Sumber: https://panstarrs.stsci.edu
-
 ### Citra galaksi/nebula: Digitized Sky Survey 2 berwarna
 - Hak cipta / pembuat: The Digitized Sky Surveys were produced at the Space Telescope Science Institute under U.S. Government grant NAG W-2166; © AURA/STScI. HiPS berwarna oleh CDS
 - Lisensi: Penggunaan non-komersial dengan pencantuman sumber

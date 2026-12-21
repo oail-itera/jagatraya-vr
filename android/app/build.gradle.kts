@@ -11,8 +11,8 @@ android {
         applicationId = "id.jagatrayavr"
         minSdk = 24
         targetSdk = 35
-        versionCode = 9
-        versionName = "0.4.4-prototipe"
+        versionCode = 10
+        versionName = "0.4.4.1-prototipe"
     }
 
     // Kunci tanda tangan TETAP untuk rilis. Dibaca dari variabel lingkungan

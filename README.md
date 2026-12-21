@@ -75,7 +75,7 @@ Teropong juga dipakai di Tour Zodiak (menampilkan ilustrasi rasi) dan Tour Bima 
 Android (di browser: Web Speech API). Hitung mundur ditahan sampai narasi selesai. Bisa dimatikan dan
 diatur kecepatannya di menu Tour langit.
 
-**Tour Galaksi** (10 galaksi) dan **Tour Nebula** (12 nebula dan gugus) memakai citra survei langit (DESI Legacy Surveys DR10, Pan-STARRS1, DECaPS2, atau DSS2, dipilih otomatis) yang ditempel
+**Tour Galaksi** (10 galaksi) dan **Tour Nebula** (14 nebula dan gugus) memakai citra survei langit (Digitized Sky Survey 2 berwarna) yang ditempel
 di teropong sesuai arah utara dan skalanya. Citra diunduh sekali dengan:
 
     python3 tools/fetch_galaxies.py

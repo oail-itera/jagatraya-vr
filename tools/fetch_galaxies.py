@@ -6,9 +6,11 @@ Unduh citra survei langit untuk teropong di mode Tour jagatraya VR
 Citra diambil dari layanan hips2fits CDS (Strasbourg): proyeksi TAN, utara di
 atas dan timur di kiri, sesuai posisi (radec) dan medan pandang (img.fov) di
 tours.js. Survei dicoba berurutan dari yang paling bagus; bila objek tidak
-tercakup (ada daerah kosong/hitam), skrip pindah ke survei berikutnya:
-  Dec > -30 : DESI Legacy Surveys DR10 -> Pan-STARRS DR1 -> DSS2
-  Dec <= -30: DESI Legacy Surveys DR10 -> DECaPS DR2 -> DSS2
+tercakup (ada daerah kosong hitam ATAU putih), skrip pindah ke survei berikutnya:
+  Semua objek: DSS2 berwarna (mulus, mencakup seluruh langit)
+DESI Legacy DR10 dan DECaPS TIDAK dipakai otomatis: lewat hips2fits keduanya
+berpetak-petak dan memberi citra putih polos di luar cakupan. Tetap bisa
+dipakai manual lewat img.hips atau dibandingkan dengan --compare.
 Bisa dipaksa per objek lewat img.hips (string, atau daftar dipisah '|').
 
 Pemakaian (dari folder repositori, misalnya di GitHub Codespaces):
@@ -36,22 +38,24 @@ LEGACY = 'CDS/P/DESI-Legacy-Surveys/DR10/color'
 DECAPS = 'CDS/P/DECaPS/DR2/color'
 SIZE = 2048
 
-def default_chain(dec):
-    return [LEGACY, PS1, DSS] if dec > -30 else [LEGACY, DECAPS, DSS]
+def default_chain(dec, d='galaxies'):
+    return [DSS]
 
 def coverage_ok(data):
-    """True bila citra tidak punya daerah kosong (blok hitam pekat = di luar cakupan)."""
+    """True bila citra tidak punya daerah kosong: blok hitam pekat atau putih polos
+    (hips2fits mengisi daerah di luar cakupan survei dengan hitam atau putih)."""
     try:
         from PIL import Image
         import io
     except ImportError:
-        return len(data) > 60000  # tanpa Pillow: tebakan kasar dari ukuran file
+        return len(data) > 100000  # tanpa Pillow: tebakan kasar dari ukuran file
     im = Image.open(io.BytesIO(data)).convert('L').resize((256, 256))
     px = im.load()
     empty = 0
     for by in range(0, 256, 8):
         for bx in range(0, 256, 8):
-            if max(px[x, y] for y in range(by, by + 8) for x in range(bx, bx + 8)) <= 3:
+            v = [px[x, y] for y in range(by, by + 8) for x in range(bx, bx + 8)]
+            if max(v) <= 3 or min(v) >= 252:
                 empty += 1
     return empty / 1024.0 < 0.01
 
@@ -67,7 +71,7 @@ def stops():
     for m in re.finditer(r"radec: \[([-\d.]+), ([-\d.]+)\][^{}]*?img: \{([^}]*)\}", js):
         img = parse_img(m.group(3))
         ra, dec = float(m.group(1)), float(m.group(2))
-        chain = img['hips'].split('|') if img.get('hips') else default_chain(dec)
+        chain = img['hips'].split('|') if img.get('hips') else default_chain(dec, img.get('dir', 'galaxies'))
         out.append(dict(file=img['file'], dir=img.get('dir', 'galaxies'), fov=img['fov'],
                         ra=ra, dec=dec, chain=chain, hips=chain[0]))
     return out
