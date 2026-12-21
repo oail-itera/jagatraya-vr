@@ -109,3 +109,10 @@ select { font: inherit; font-size: 14px; width: 100%; margin-top: 4px; padding: 
 #tour-card .row { margin: 10px 0 0; }
 
 .credit-foot { margin: 18px 0 8px; font-size: 13px; line-height: 1.5; color: #9aa6bf; text-align: center; }
+
+#gal-img {
+  position: fixed; left: 50%; top: 50%; z-index: 2; pointer-events: none;
+  mix-blend-mode: screen; transition: opacity .3s;
+  -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
+}

@@ -75,6 +75,13 @@ Teropong juga dipakai di Tour Zodiak (menampilkan ilustrasi rasi) dan Tour Bima 
 Android (di browser: Web Speech API). Hitung mundur ditahan sampai narasi selesai. Bisa dimatikan dan
 diatur kecepatannya di menu Tour langit.
 
+**Tour Galaksi** (10 galaksi) memakai citra survei langit Pan-STARRS1 dan DSS2 berwarna yang ditempel
+di teropong sesuai arah utara dan skalanya. Citra diunduh sekali dengan:
+
+    python3 tools/fetch_galaxies.py
+
+(misalnya di GitHub Codespaces), lalu di-commit ke `www/skydata/galaxies/`.
+
 ## Penyetelan lensa
 
 Menu **Lensa Cardboard**: k1/k2 (kekuatan distorsi), skala tampilan, geser pusat lensa

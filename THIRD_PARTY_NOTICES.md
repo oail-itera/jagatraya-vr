@@ -115,6 +115,21 @@ Aplikasi ini memakai perangkat lunak dan data berikut. Teks lisensi lengkap ada 
 - Lisensi: CC BY 4.0
 - Sumber: https://www.solarsystemscope.com/textures/
 
+### Citra galaksi: Pan-STARRS1 (langit utara)
+- Hak cipta / pembuat: Pan-STARRS1 Surveys (PS1) dan PS1 public science archive — Institute for Astronomy, University of Hawaii, dan mitra; HiPS oleh CDS
+- Lisensi: Data publik dengan pencantuman sumber
+- Sumber: https://panstarrs.stsci.edu
+
+### Citra galaksi: Digitized Sky Survey 2 berwarna (langit selatan)
+- Hak cipta / pembuat: The Digitized Sky Surveys were produced at the Space Telescope Science Institute under U.S. Government grant NAG W-2166; © AURA/STScI. HiPS berwarna oleh CDS
+- Lisensi: Penggunaan non-komersial dengan pencantuman sumber
+- Sumber: https://archive.stsci.edu/dss/
+
+### Layanan hips2fits
+- Hak cipta / pembuat: CDS, Strasbourg Astronomical Observatory, France
+- Lisensi: Dipakai untuk membuat cuplikan citra galaksi
+- Sumber: https://alasky.cds.unistra.fr/hips-image-services/hips2fits
+
 ### Tekstur awan Venus
 - Hak cipta / pembuat: Dibuat secara prosedural oleh Tim JagatRaya VR
 - Lisensi: GNU AGPL v3.0 (bagian dari jagatraya VR)

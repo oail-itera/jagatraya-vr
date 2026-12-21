@@ -195,7 +195,7 @@
 
   // ================================================================ GL KOMPOSIT
   let gl = null, prog = null, quadBuf = null, skyTex = null, labelTex = null, zoomTex = null;
-  let zoomTexW = 0, zoomTexH = 0;
+  let zoomTexW = 0, zoomTexH = 0, galTex = null;
   let skyTexW = 0, skyTexH = 0;
   const U = {};
 
@@ -206,8 +206,9 @@
   const FS = `
     precision highp float;
     varying vec2 vPos;
-    uniform sampler2D uSky, uLabel, uZoom;
-    uniform float uZoomOn, uZoomR, uZoomA;
+    uniform sampler2D uSky, uLabel, uZoom, uGal;
+    uniform float uZoomOn, uZoomR, uZoomA, uGalOn, uGalK;
+    uniform vec2 uGalN, uGalE;
     uniform float uAspect, uLensOffset, uScale, uProgress, uReticle, uLabelOn, uHover;
     uniform float uArrowOn, uArrowAng, uTgtOn, uTime, uLabelGap;
     uniform vec2 uK, uTanMax, uTexPx, uLabelPx, uTgtUV;
@@ -230,7 +231,17 @@
       if (uZoomOn > 0.5) {
         if (rr < uZoomR) {
           vec2 zuv = 0.5 + vec2(d.x * uTexPx.y / uTexPx.x, d.y) / (2.0 * uZoomR);
-          col = mix(col, texture2D(uZoom, zuv).rgb, uZoomA);
+          vec3 zc = texture2D(uZoom, zuv).rgb;
+          // Citra galaksi ditempel sesuai arah utara/timur dan skala langit.
+          if (uGalOn > 0.5) {
+            vec2 gp = vec2(-dot(d, uGalE), dot(d, uGalN)) * uGalK;
+            if (abs(gp.x) < 0.5 && abs(gp.y) < 0.5) {
+              float fe = 1.0 - smoothstep(0.38, 0.5, max(abs(gp.x), abs(gp.y)));
+              vec3 g = texture2D(uGal, gp + 0.5).rgb * fe;
+              zc = 1.0 - (1.0 - zc) * (1.0 - g);
+            }
+          }
+          col = mix(col, zc, uZoomA);
         }
         float edge = 1.0 - smoothstep(0.0, w * 1.6, abs(rr - uZoomR));
         col = mix(col, vec3(0.4, 0.9, 1.0), edge * uZoomA);
@@ -299,7 +310,8 @@
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     ['uSky', 'uLabel', 'uAspect', 'uLensOffset', 'uScale', 'uProgress', 'uReticle', 'uLabelOn',
      'uHover', 'uK', 'uTanMax', 'uTexPx', 'uLabelPx', 'uArrowOn', 'uArrowAng', 'uTgtOn', 'uTgtUV',
-     'uTime', 'uLabelGap', 'uZoom', 'uZoomOn', 'uZoomR', 'uZoomA'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+     'uTime', 'uLabelGap', 'uZoom', 'uZoomOn', 'uZoomR', 'uZoomA', 'uGal', 'uGalOn', 'uGalK',
+     'uGalN', 'uGalE'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
 
     quadBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
@@ -317,6 +329,7 @@
     };
     skyTex = mkTex();
     zoomTex = mkTex();
+    galTex = mkTex();
     labelTex = mkTex();
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     gl.bindTexture(gl.TEXTURE_2D, null);
@@ -448,6 +461,16 @@
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, zoomTex);
     gl.uniform1i(U.uZoom, 2);
+    const galOn = zoomVR.on && gal.ready && zoomVR.n;
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, galTex);
+    gl.uniform1i(U.uGal, 3);
+    gl.uniform1f(U.uGalOn, galOn ? 1 : 0);
+    if (galOn) {
+      gl.uniform1f(U.uGalK, (zoomVR.fov / (2 * zr)) / (gal.fov * D2R));
+      gl.uniform2f(U.uGalN, zoomVR.n[0], zoomVR.n[1]);
+      gl.uniform2f(U.uGalE, zoomVR.e[0], zoomVR.e[1]);
+    }
     gl.activeTexture(gl.TEXTURE1);
     gl.uniform1f(U.uArrowOn, tour ? guide.arrowOn : 0);
     gl.uniform1f(U.uArrowAng, guide.ang);
@@ -473,6 +496,8 @@
     gl.bindBuffer(gl.ARRAY_BUFFER, null);
     gl.bindTexture(gl.TEXTURE_2D, null);
     gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+    gl.activeTexture(gl.TEXTURE3);
     gl.bindTexture(gl.TEXTURE_2D, null);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, null);
@@ -712,6 +737,7 @@
     const st = tour.def.stops[tour.i];
     if (tour.zoom) {
       tour.zoom = null;
+      loadGalaxy(null);
       if (mode === 'flat') stel.core.fov = 80 * D2R;
     }
     tour.found = !hasTarget(st);
@@ -759,6 +785,7 @@
 
   function tourCleanup() {
     stopSpeak();
+    loadGalaxy(null);
     tour = null;
     zoomVR.on = false;
     guide.arrowOn = 0; guide.tgtOn = 0;
@@ -877,12 +904,46 @@
     }
     if (!(f > 0)) return;
     tour.zoom = { st: st, fov: f, fovStart: Math.min(1.6, Math.max(0.12, f * 2.5)), t0: performance.now() };
+    loadGalaxy(st);
   }
 
   function zoomFov(z, now) {
     const k = Math.min(1, (now - z.t0) / 1800);
     const e = k * k * (3 - 2 * k);
     return Math.exp(Math.log(z.fovStart) * (1 - e) + Math.log(z.fov) * e);
+  }
+
+  // ---- Citra galaksi (cuplikan survei langit, utara di atas, timur di kiri)
+  const gal = { file: null, fov: 0, ready: false, img: null };
+  function loadGalaxy(st) {
+    gal.ready = false; gal.file = null; gal.img = null;
+    $('#gal-img').hidden = true;
+    if (!st || !st.img) return;
+    gal.file = st.img.file; gal.fov = st.img.fov;
+    const im = new Image();
+    im.onload = () => {
+      if (gal.file !== st.img.file) return;
+      gl.bindTexture(gl.TEXTURE_2D, galTex);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, im);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      gal.img = im; gal.ready = true;
+      $('#gal-img').src = im.src;
+    };
+    im.onerror = () => { gal.ready = false; };
+    im.src = 'skydata/galaxies/' + st.img.file;
+  }
+  // Arah utara dan timur langit di layar, di sekitar target (vektor satuan).
+  function skyAxes(st) {
+    const [ra, dec] = st.radec;
+    const n = tourTargetVec({ radec: [ra, dec + 0.05] });
+    const e = tourTargetVec({ radec: [ra + 0.05 / Math.max(0.05, Math.cos(dec * D2R)), dec] });
+    if (!n || !e) return null;
+    const sn = camScreen(n), se = camScreen(e);
+    const ln = Math.hypot(sn[0], sn[1]) || 1, le = Math.hypot(se[0], se[1]) || 1;
+    return { n: [sn[0] / ln, sn[1] / ln], e: [se[0] / le, se[1] / le] };
   }
 
   function zoomPassVR(now, ewPx, ehPx, s, mainFov) {
@@ -893,7 +954,14 @@
     const sy = obs.yaw, sp = obs.pitch;
     obs.yaw = Math.atan2(dir[1], dir[0]);
     obs.pitch = Math.asin(dir[2]);
-    stel.core.fov = zoomFov(z, now);
+    const fz = zoomFov(z, now);
+    stel.core.fov = fz;
+    zoomVR.fov = fz;
+    zoomVR.n = null;
+    if (z.st.img && z.st.radec && gal.ready) {
+      const ax = skyAxes(z.st);
+      if (ax) { zoomVR.n = ax.n; zoomVR.e = ax.e; }
+    }
     stel._core_update();
     stel._core_render(ewPx / s, ehPx / s, s);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -919,7 +987,19 @@
     stel.core.observer.yaw = Math.atan2(dir[1], dir[0]);
     stel.core.observer.pitch = Math.asin(dir[2]);
     if (!z.flatInit) { z.flatInit = true; z.fovStart = Math.max(z.fovStart, stel.core.fov); }
-    stel.core.fov = zoomFov(z, now);
+    const fz = zoomFov(z, now);
+    stel.core.fov = fz;
+    const gi = $('#gal-img');
+    if (z.st.img && z.st.radec && gal.ready) {
+      const ax = skyAxes(z.st);
+      if (ax) {
+        const px = (gal.fov * D2R) * Math.min(canvas.clientWidth, canvas.clientHeight) / fz;
+        gi.style.width = gi.style.height = px + 'px';
+        gi.style.transform = 'translate(-50%, -50%) rotate(' + Math.atan2(ax.n[0], ax.n[1]) + 'rad)';
+        gi.style.opacity = Math.min(1, (now - z.t0) / 800);
+        gi.hidden = false;
+      }
+    } else gi.hidden = true;
   }
 
   function tourVR(now, tan) {
