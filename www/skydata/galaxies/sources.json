@@ -1,70 +1,70 @@
 [
  {
   "file": "m31.jpg",
-  "survey": "CDS/P/PanSTARRS/DR1/color-z-zg-g",
+  "survey": "CDS/P/DESI-Legacy-Surveys/DR10/color",
   "ra": 10.6847,
   "dec": 41.269,
   "fov_deg": 3.4
  },
  {
   "file": "m33.jpg",
-  "survey": "CDS/P/PanSTARRS/DR1/color-z-zg-g",
+  "survey": "CDS/P/DESI-Legacy-Surveys/DR10/color",
   "ra": 23.4621,
   "dec": 30.6599,
   "fov_deg": 1.2
  },
  {
   "file": "ngc5128.jpg",
-  "survey": "CDS/P/DSS2/color",
+  "survey": "CDS/P/DESI-Legacy-Surveys/DR10/color",
   "ra": 201.3651,
   "dec": -43.0191,
   "fov_deg": 0.6
  },
  {
   "file": "m83.jpg",
-  "survey": "CDS/P/DSS2/color",
+  "survey": "CDS/P/DESI-Legacy-Surveys/DR10/color",
   "ra": 204.2538,
   "dec": -29.8658,
   "fov_deg": 0.4
  },
  {
   "file": "ngc253.jpg",
-  "survey": "CDS/P/PanSTARRS/DR1/color-z-zg-g",
+  "survey": "CDS/P/DESI-Legacy-Surveys/DR10/color",
   "ra": 11.8881,
   "dec": -25.2884,
   "fov_deg": 0.6
  },
  {
   "file": "m51.jpg",
-  "survey": "CDS/P/PanSTARRS/DR1/color-z-zg-g",
+  "survey": "CDS/P/DESI-Legacy-Surveys/DR10/color",
   "ra": 202.4696,
   "dec": 47.1952,
   "fov_deg": 0.3
  },
  {
   "file": "m81.jpg",
-  "survey": "CDS/P/PanSTARRS/DR1/color-z-zg-g",
+  "survey": "CDS/P/DESI-Legacy-Surveys/DR10/color",
   "ra": 148.8882,
   "dec": 69.0653,
   "fov_deg": 0.55
  },
  {
   "file": "m82.jpg",
-  "survey": "CDS/P/PanSTARRS/DR1/color-z-zg-g",
+  "survey": "CDS/P/DESI-Legacy-Surveys/DR10/color",
   "ra": 148.9685,
   "dec": 69.6797,
   "fov_deg": 0.25
  },
  {
   "file": "m104.jpg",
-  "survey": "CDS/P/PanSTARRS/DR1/color-z-zg-g",
+  "survey": "CDS/P/DESI-Legacy-Surveys/DR10/color",
   "ra": 189.9976,
   "dec": -11.6231,
   "fov_deg": 0.25
  },
  {
   "file": "m87.jpg",
-  "survey": "CDS/P/PanSTARRS/DR1/color-z-zg-g",
+  "survey": "CDS/P/DESI-Legacy-Surveys/DR10/color",
   "ra": 187.7059,
   "dec": 12.3911,
   "fov_deg": 0.25

@@ -11,3 +11,4 @@ engine/.sconsign.dblite
 *.jks
 *.keystore
 ks.txt
+www/skydata/_compare/

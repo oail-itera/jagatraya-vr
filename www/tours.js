@@ -11,6 +11,9 @@
  * zf    : bagian lingkaran teropong yang diisi piringan objek (bawaan 0,6).
  * zfov  : medan pandang teropong dalam derajat (untuk rasi dan daerah Bima Sakti).
  * hold  : lama minimal (detik) sebelum lanjut ke objek berikutnya.
+ * img   : citra survei langit untuk teropong { file, fov (derajat), dir (folder di
+ *         skydata, bawaan 'galaxies'), hips (survei hips2fits, opsional) }.
+ *         Diunduh dengan tools/fetch_galaxies.py.
  */
 window.TOURS = {
   zodiak: {
@@ -142,6 +145,53 @@ window.TOURS = {
         body: 'Galaksi elips raksasa di pusat Gugus Virgo, sekitar 53 juta tahun cahaya. Pada 2019, tim Event Horizon Telescope merilis citra pertama bayangan lubang hitam, yaitu lubang hitam di pusat galaksi ini dengan massa sekitar 6,5 miliar kali Matahari.' },
       { title: 'Tour selesai',
         body: 'Anda sudah mengunjungi sepuluh galaksi. Setiap galaksi itu berisi miliaran bintang seperti Matahari kita.' },
+    ],
+  },
+
+  nebula: {
+    title: 'Tour Nebula',
+    desc: 'Nebula dan gugus bintang terang: Orion, Pleiades, Lagoon, Trifid, dan lainnya',
+    stops: [
+      { title: 'Tour Nebula',
+        body: 'Nebula adalah awan gas dan debu di antara bintang-bintang. Ada yang menjadi tempat lahirnya bintang baru, ada pula sisa bintang yang sudah mati. Mari kita kunjungi yang paling terang dan terkenal.' },
+      { title: 'Nebula Orion', sub: 'M42', radec: [83.8221, -5.3911], r: 6, zoom: true, zfov: 1.3, hold: 12,
+        img: { file: 'm42.jpg', dir: 'nebulae', fov: 1.2 },
+        body: 'Daerah pembentukan bintang besar yang paling dekat dengan kita, sekitar 1.340 tahun cahaya. Tampak dengan mata telanjang sebagai bercak kabut di "pedang" Orion. Di pusatnya ada gugus bintang muda Trapezium.' },
+      { title: 'Pleiades', sub: 'M45, Lintang Kartika', radec: [56.75, 24.1167], r: 6, zoom: true, zfov: 2.2, hold: 12,
+        img: { file: 'm45.jpg', dir: 'nebulae', fov: 2.0, hips: 'CDS/P/DSS2/color' },
+        body: 'Gugus bintang terbuka yang masih muda, sekitar 444 tahun cahaya. Kabut kebiruan di sekitarnya adalah nebula pantulan: awan debu yang kebetulan sedang dilintasi gugus ini dan memantulkan cahaya biru bintangnya.' },
+      { title: 'Nebula Laguna', sub: 'M8', radec: [270.9042, -24.3867], r: 6, zoom: true, zfov: 1.5, hold: 12,
+        img: { file: 'm8.jpg', dir: 'nebulae', fov: 1.4 },
+        body: 'Nebula emisi besar di Sagittarius, sekitar 4.000 tahun cahaya. Di langit yang gelap terlihat dengan mata telanjang. Namanya berasal dari jalur debu gelap yang membelahnya seperti laguna.' },
+      { title: 'Nebula Trifid', sub: 'M20', radec: [270.6208, -23.03], r: 6, zoom: true, zfov: 0.65, hold: 12,
+        img: { file: 'm20.jpg', dir: 'nebulae', fov: 0.6 },
+        body: 'Gabungan tiga jenis nebula: emisi yang merah, pantulan yang biru, dan jalur debu gelap yang membaginya menjadi tiga bagian. Jaraknya sekitar 5.000 tahun cahaya.' },
+      { title: 'Nebula Elang', sub: 'M16', radec: [274.7, -13.8067], r: 6, zoom: true, zfov: 0.65, hold: 12,
+        img: { file: 'm16.jpg', dir: 'nebulae', fov: 0.6 },
+        body: 'Rumah "Pilar Penciptaan", tiang-tiang gas dan debu tempat bintang baru lahir, yang terkenal dari foto Teleskop Hubble tahun 1995. Jaraknya sekitar 6.000 tahun cahaya.' },
+      { title: 'Nebula Omega', sub: 'M17, Nebula Angsa', radec: [275.1958, -16.1717], r: 6, zoom: true, zfov: 0.65, hold: 12,
+        img: { file: 'm17.jpg', dir: 'nebulae', fov: 0.6 },
+        body: 'Salah satu daerah pembentukan bintang paling terang dan masif di galaksi kita, sekitar 5.500 tahun cahaya. Bentuknya sering dibandingkan dengan seekor angsa.' },
+      { title: 'Nebula Carina', sub: 'NGC 3372', radec: [161.2648, -59.75], r: 6, zoom: true, zfov: 2.2, hold: 12,
+        img: { file: 'ngc3372.jpg', dir: 'nebulae', fov: 2.0 },
+        body: 'Nebula raksasa di langit selatan, empat kali lebih besar dari Nebula Orion, sekitar 7.500 tahun cahaya. Di dalamnya ada Eta Carinae, bintang sangat masif yang suatu saat bisa meledak sebagai supernova.' },
+      { title: 'Nebula Tarantula', sub: 'NGC 2070', radec: [84.6765, -69.1008], r: 6, zoom: true, zfov: 0.65, hold: 12,
+        img: { file: 'ngc2070.jpg', dir: 'nebulae', fov: 0.6 },
+        body: 'Terletak di Awan Magellan Besar, sekitar 160.000 tahun cahaya. Inilah daerah pembentukan bintang paling aktif di Grup Lokal, tempat gugus R136 yang berisi bintang-bintang terberat yang pernah ditemukan.' },
+      { title: 'Nebula Kepiting', sub: 'M1', radec: [83.6331, 22.0145], r: 6, zoom: true, zfov: 0.22, hold: 12,
+        img: { file: 'm1.jpg', dir: 'nebulae', fov: 0.2 },
+        body: 'Sisa ledakan supernova yang dicatat para astronom Tiongkok pada tahun 1054. Di pusatnya ada pulsar, bintang neutron yang berputar sekitar 30 kali per detik. Jaraknya sekitar 6.500 tahun cahaya.' },
+      { title: 'Nebula Halter', sub: 'M27', radec: [299.9016, 22.7211], r: 6, zoom: true, zfov: 0.22, hold: 12,
+        img: { file: 'm27.jpg', dir: 'nebulae', fov: 0.2 },
+        body: 'Nebula planeter, yaitu cangkang gas yang dilepaskan bintang seukuran Matahari di akhir hidupnya. Nebula planeter pertama yang ditemukan, oleh Charles Messier pada 1764. Jaraknya sekitar 1.360 tahun cahaya.' },
+      { title: 'Nebula Cincin', sub: 'M57', radec: [283.3963, 33.0292], r: 6, zoom: true, zfov: 0.07, hold: 12,
+        img: { file: 'm57.jpg', dir: 'nebulae', fov: 0.06 },
+        body: 'Nebula planeter berbentuk cincin di rasi Lyra, sekitar 2.500 tahun cahaya. Bintang kecil di tengahnya adalah katai putih, sisa inti bintang yang telah melepaskan lapisan luarnya.' },
+      { title: 'Nebula Helix', sub: 'NGC 7293', radec: [337.4108, -20.8372], r: 6, zoom: true, zfov: 0.45, hold: 12,
+        img: { file: 'ngc7293.jpg', dir: 'nebulae', fov: 0.4 },
+        body: 'Salah satu nebula planeter terdekat, sekitar 650 tahun cahaya, sehingga tampak cukup besar di langit. Bentuknya yang seperti mata membuatnya sering dijuluki "Mata Tuhan".' },
+      { title: 'Tour selesai',
+        body: 'Anda sudah mengunjungi dua belas nebula dan gugus bintang, dari tempat lahirnya bintang hingga sisa-sisa bintang yang telah mati.' },
     ],
   },
 };

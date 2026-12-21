@@ -933,7 +933,7 @@
       $('#gal-img').src = im.src;
     };
     im.onerror = () => { gal.ready = false; };
-    im.src = 'skydata/galaxies/' + st.img.file;
+    im.src = 'skydata/' + (st.img.dir || 'galaxies') + '/' + st.img.file;
   }
   // Arah utara dan timur langit di layar, di sekitar target (vektor satuan).
   function skyAxes(st) {
@@ -962,8 +962,12 @@
       const ax = skyAxes(z.st);
       if (ax) { zoomVR.n = ax.n; zoomVR.e = ax.e; }
     }
+    // Saat citra survei ditempel, sembunyikan garis penanda objek (elips DSO).
+    const hideHints = !!zoomVR.n;
+    if (hideHints) stel.core.dsos.hints_visible = false;
     stel._core_update();
     stel._core_render(ewPx / s, ehPx / s, s);
+    if (hideHints) stel.core.dsos.hints_visible = true;
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, zoomTex);

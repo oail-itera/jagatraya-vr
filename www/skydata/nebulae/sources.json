@@ -1,0 +1,86 @@
+[
+ {
+  "file": "m42.jpg",
+  "survey": "CDS/P/DESI-Legacy-Surveys/DR10/color",
+  "ra": 83.8221,
+  "dec": -5.3911,
+  "fov_deg": 1.2
+ },
+ {
+  "file": "m45.jpg",
+  "survey": "CDS/P/DSS2/color",
+  "ra": 56.75,
+  "dec": 24.1167,
+  "fov_deg": 2.0
+ },
+ {
+  "file": "m8.jpg",
+  "survey": "CDS/P/DESI-Legacy-Surveys/DR10/color",
+  "ra": 270.9042,
+  "dec": -24.3867,
+  "fov_deg": 1.4
+ },
+ {
+  "file": "m20.jpg",
+  "survey": "CDS/P/DESI-Legacy-Surveys/DR10/color",
+  "ra": 270.6208,
+  "dec": -23.03,
+  "fov_deg": 0.6
+ },
+ {
+  "file": "m16.jpg",
+  "survey": "CDS/P/DESI-Legacy-Surveys/DR10/color",
+  "ra": 274.7,
+  "dec": -13.8067,
+  "fov_deg": 0.6
+ },
+ {
+  "file": "m17.jpg",
+  "survey": "CDS/P/DESI-Legacy-Surveys/DR10/color",
+  "ra": 275.1958,
+  "dec": -16.1717,
+  "fov_deg": 0.6
+ },
+ {
+  "file": "ngc3372.jpg",
+  "survey": "CDS/P/DESI-Legacy-Surveys/DR10/color",
+  "ra": 161.2648,
+  "dec": -59.75,
+  "fov_deg": 2.0
+ },
+ {
+  "file": "ngc2070.jpg",
+  "survey": "CDS/P/DESI-Legacy-Surveys/DR10/color",
+  "ra": 84.6765,
+  "dec": -69.1008,
+  "fov_deg": 0.6
+ },
+ {
+  "file": "m1.jpg",
+  "survey": "CDS/P/DESI-Legacy-Surveys/DR10/color",
+  "ra": 83.6331,
+  "dec": 22.0145,
+  "fov_deg": 0.2
+ },
+ {
+  "file": "m27.jpg",
+  "survey": "CDS/P/DESI-Legacy-Surveys/DR10/color",
+  "ra": 299.9016,
+  "dec": 22.7211,
+  "fov_deg": 0.2
+ },
+ {
+  "file": "m57.jpg",
+  "survey": "CDS/P/DESI-Legacy-Surveys/DR10/color",
+  "ra": 283.3963,
+  "dec": 33.0292,
+  "fov_deg": 0.06
+ },
+ {
+  "file": "ngc7293.jpg",
+  "survey": "CDS/P/DESI-Legacy-Surveys/DR10/color",
+  "ra": 337.4108,
+  "dec": -20.8372,
+  "fov_deg": 0.4
+ }
+]
