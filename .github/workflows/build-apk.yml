@@ -1,10 +1,16 @@
 # Build APK jagatraya VR otomatis di GitHub.
-# Hasil: tab "Actions" > run terakhir > Artifacts > JagatrayaVR-apk
+# - Setiap push: APK ada di tab Actions > run > Artifacts
+# - Setiap rilis diterbitkan: APK otomatis dilampirkan ke rilis tersebut
 name: Build APK
 
 on:
   push:
   workflow_dispatch:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -27,9 +33,24 @@ jobs:
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
+          for i in 1 2 3; do
+            ./gradlew assembleDebug --no-daemon --stacktrace && exit 0
+            echo "Percobaan $i gagal, coba lagi 30 detik lagi..."
+            sleep 30
+          done
+          exit 1
 
       - uses: actions/upload-artifact@v4
         with:
           name: JagatrayaVR-apk
           path: android/app/build/outputs/apk/debug/*.apk
+
+      - name: Beri nama APK sesuai versi rilis
+        if: github.event_name == 'release'
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "jagatraya-vr-${{ github.event.release.tag_name }}.apk"
+
+      - name: Lampirkan APK ke rilis
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: jagatraya-vr-${{ github.event.release.tag_name }}.apk
