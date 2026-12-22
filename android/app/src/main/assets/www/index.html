@@ -26,58 +26,104 @@
 </div>
 
 <div id="menu">
-  <div class="panel">
-    <div class="brand">
-      <img src="img/jagatraya-vr.png" alt="jagatraya VR">
-      <div>
-        <h1>jagatraya VR</h1>
-        <p class="sub">Planetarium untuk Google Cardboard · prototipe</p>
+  <div class="home">
+    <aside class="home-side">
+      <div class="brand">
+        <img src="img/jagatraya-vr.png" alt="jagatraya VR">
+        <div>
+          <h1>jagatraya VR</h1>
+          <p class="sub">Planetarium untuk Google Cardboard</p>
+        </div>
+      </div>
+      <p id="status" class="status">Memuat engine…</p>
+      <button id="btn-vr" class="start primary" disabled>
+        <span class="ic">🥽</span><span><b>Mode Cardboard</b><small>Pasang HP di Cardboard</small></span></button>
+      <button id="btn-flat" class="start" disabled>
+        <span class="ic">📱</span><span><b>Layar biasa</b><small>Lihat langit tanpa Cardboard</small></span></button>
+      <footer class="credit-foot">Dibuat oleh Tim JagatRaya VR di Observatorium Astronomi Itera Lampung,
+        Institut Teknologi Sumatera, dengan bantuan Claude Opus 5.5 (Anthropic).</footer>
+    </aside>
+
+    <main class="home-main">
+      <div class="sec-head">
+        <h2>Tour langit</h2>
+        <div class="seg" id="tour-mode" role="group" aria-label="Tampilkan tour di">
+          <button data-tourmode="vr">🥽 Cardboard</button>
+          <button data-tourmode="flat">📱 Layar biasa</button>
+        </div>
+      </div>
+      <div id="tour-list" class="cards"></div>
+
+      <div class="sec-head"><h2>Pengaturan</h2></div>
+      <div class="cards">
+        <button class="card" data-page="page-tour"><span class="ic">🔊</span><b>Tour &amp; suara</b><small>Hitung mundur, narasi</small></button>
+        <button class="card" data-page="page-sky"><span class="ic">🔭</span><b>Tampilan langit</b><small>Rasi, grid, waktu</small></button>
+        <button class="card" data-page="page-lens"><span class="ic">👓</span><b>Lensa Cardboard</b><small>Distorsi, live preview</small></button>
+        <button class="card" data-page="page-dir"><span class="ic">🧭</span><b>Arah &amp; lokasi</b><small>Sensor, kalibrasi, GPS</small></button>
+        <button class="card" data-page="page-about"><span class="ic">ℹ️</span><b>Tentang</b><small>Lisensi, atribusi</small></button>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===== Halaman pengaturan ===== -->
+  <section class="page" id="page-tour" hidden>
+    <div class="page-head"><button class="back" data-back>‹ Kembali</button><h2>Tour &amp; suara</h2></div>
+    <div class="page-body cols">
+      <div class="group">
+        <h3>Hitung mundur (mode Cardboard)</h3>
+        <label class="range">Sebelum tour mulai: <output data-out="tourStartSec"></output> detik
+          <input type="range" data-num="tourStartSec" min="5" max="30" step="1"></label>
+        <label class="range">Jeda ke objek berikutnya: <output data-out="tourNextSec"></output> detik
+          <input type="range" data-num="tourNextSec" min="3" max="20" step="1"></label>
+        <p class="hint">Di mode Cardboard tour berjalan otomatis. Tombol Cardboard (jika ada) mempercepat;
+        ketuk dua kali untuk melewati objek. Di layar biasa, pakai tombol Lanjut.</p>
+      </div>
+      <div class="group">
+        <h3>Suara penjelasan</h3>
+        <label class="switch"><input type="checkbox" data-opt="tts"><span>Bacakan penjelasan (bahasa Indonesia)</span></label>
+        <label class="range">Kecepatan suara: <output data-out="ttsRate"></output>
+          <input type="range" data-num="ttsRate" min="0.6" max="1.5" step="0.05"></label>
+        <div class="row small"><button id="tts-test">Tes suara</button></div>
+        <p class="hint" id="tts-note"></p>
       </div>
     </div>
-    <p id="status" class="status">Memuat engine…</p>
+  </section>
 
-    <div class="row">
-      <button id="btn-vr" class="primary" disabled>Masuk mode Cardboard</button>
-      <button id="btn-flat" disabled>Mode layar biasa</button>
+  <section class="page" id="page-sky" hidden>
+    <div class="page-head"><button class="back" data-back>‹ Kembali</button><h2>Tampilan langit</h2></div>
+    <div class="page-body cols">
+      <div class="group">
+        <h3>Rasi bintang</h3>
+        <label class="switch"><input type="checkbox" data-opt="lines"><span>Garis rasi</span></label>
+        <label class="switch"><input type="checkbox" data-opt="art"><span>Gambar rasi</span></label>
+        <label class="switch"><input type="checkbox" data-opt="names"><span>Nama rasi</span></label>
+      </div>
+      <div class="group">
+        <h3>Lingkungan &amp; grid</h3>
+        <label class="switch"><input type="checkbox" data-opt="atmosphere"><span>Atmosfer</span></label>
+        <label class="switch"><input type="checkbox" data-opt="landscape"><span>Lanskap</span></label>
+        <label class="switch"><input type="checkbox" data-opt="azgrid"><span>Grid azimut</span></label>
+        <label class="switch"><input type="checkbox" data-opt="eqgrid"><span>Grid ekuatorial</span></label>
+      </div>
+      <div class="group">
+        <h3>Waktu</h3>
+        <label class="range">Geser waktu: <output data-out="timeOffsetH"></output> jam
+          <input type="range" data-num="timeOffsetH" min="-24" max="24" step="0.25"></label>
+        <div class="row small"><button id="btn-time-now">Kembali ke sekarang</button></div>
+      </div>
     </div>
+  </section>
 
-    <details id="tour-section" open>
-      <summary>Tour langit</summary>
-      <p class="hint">Dipandu panah ke objek-objek menarik di langit, sesuai waktu dan lokasi Anda.</p>
-      <div id="tour-list"></div>
-      <label>Tampilkan di:
-        <select id="tour-mode">
-          <option value="vr">Mode Cardboard</option>
-          <option value="flat">Layar biasa</option>
-        </select></label>
-      <label class="range">Hitung mundur sebelum tour mulai (detik): <output data-out="tourStartSec"></output>
-        <input type="range" data-num="tourStartSec" min="5" max="30" step="1"></label>
-      <label class="range">Jeda ke objek berikutnya (detik): <output data-out="tourNextSec"></output>
-        <input type="range" data-num="tourNextSec" min="3" max="20" step="1"></label>
-      <label><input type="checkbox" data-opt="tts"> Suara penjelasan (bahasa Indonesia)</label>
-      <label class="range">Kecepatan suara: <output data-out="ttsRate"></output>
-        <input type="range" data-num="ttsRate" min="0.6" max="1.5" step="0.05"></label>
-      <div class="row small"><button id="tts-test">Tes suara</button></div>
-      <p class="hint" id="tts-note"></p>
-      <p class="hint">Di mode Cardboard tour berjalan otomatis dengan hitung mundur. Tombol Cardboard
-      (jika ada) mempercepat; ketuk dua kali untuk melewati objek. Di layar biasa, pakai tombol Lanjut.</p>
-    </details>
-
-    <details>
-      <summary>Tampilan langit</summary>
-      <label><input type="checkbox" data-opt="lines" checked> Garis rasi</label>
-      <label><input type="checkbox" data-opt="art"> Gambar rasi</label>
-      <label><input type="checkbox" data-opt="names" checked> Nama rasi</label>
-      <label><input type="checkbox" data-opt="atmosphere" checked> Atmosfer</label>
-      <label><input type="checkbox" data-opt="landscape" checked> Lanskap</label>
-      <label><input type="checkbox" data-opt="azgrid"> Grid azimut</label>
-      <label><input type="checkbox" data-opt="eqgrid"> Grid ekuatorial</label>
-      <label class="range">Geser waktu (jam): <output data-out="timeOffsetH"></output>
-        <input type="range" data-num="timeOffsetH" min="-24" max="24" step="0.25"></label>
-    </details>
-
-    <details>
-      <summary>Lensa Cardboard</summary>
+  <section class="page lens" id="page-lens" hidden>
+    <div class="lens-panel">
+      <div class="page-head"><button class="back" data-back>‹ Selesai</button><h2>Lensa Cardboard</h2></div>
+      <p class="hint">Pratinjau langsung ada di sebelah kiri (mata kiri). Atur sampai garis grid tampak lurus
+      saat dilihat lewat lensa.</p>
+      <div class="row small">
+        <button data-preset="v1">Cardboard v1</button>
+        <button data-preset="v2">Cardboard v2</button>
+        <button data-preset="none">Tanpa distorsi</button>
+      </div>
       <label class="range">Distorsi k1: <output data-out="k1"></output>
         <input type="range" data-num="k1" min="0" max="1" step="0.01"></label>
       <label class="range">Distorsi k2: <output data-out="k2"></output>
@@ -88,56 +134,65 @@
         <input type="range" data-num="lensOffset" min="-0.4" max="0.4" step="0.01"></label>
       <label class="range">Kualitas render: <output data-out="renderScale"></output>
         <input type="range" data-num="renderScale" min="0.5" max="3" step="0.25"></label>
-      <div class="row small">
-        <button data-preset="v1">Preset Cardboard v1</button>
-        <button data-preset="v2">Preset Cardboard v2</button>
-        <button data-preset="none">Tanpa distorsi</button>
-      </div>
-    </details>
+      <label class="switch"><input type="checkbox" id="lens-grid" checked><span>Tampilkan grid uji</span></label>
+    </div>
+  </section>
 
-    <details>
-      <summary>Arah & lokasi</summary>
-      <label>Sumber sensor:
-        <select id="sensor-mode">
-          <option value="hybrid">Gabungan: game rotation + kompas (disarankan)</option>
-          <option value="rv">Rotation vector (bisa melompat di sebagian HP)</option>
-          <option value="am">Akselerometer + kompas (tanpa giroskop)</option>
-          <option value="grv">Game rotation vector (halus, utara dikalibrasi)</option>
-          <option value="browser">Browser (deviceorientation)</option>
-        </select></label>
-      <p class="hint">Aktif: <b id="sensor-src">-</b></p>
-      <p class="hint">Arah sekarang: <b id="view-now">-</b></p>
-      <label><input type="checkbox" data-opt="debug"> Tampilkan info arah di layar (debug)</label>
-      <label class="range">Koreksi utara (°): <output data-out="yawOffsetDeg"></output>
-        <input type="range" data-num="yawOffsetDeg" min="-180" max="180" step="1"></label>
-      <div class="row small">
-        <button id="btn-calib">Kalibrasi: saya sedang menghadap Utara</button>
+  <section class="page" id="page-dir" hidden>
+    <div class="page-head"><button class="back" data-back>‹ Kembali</button><h2>Arah &amp; lokasi</h2></div>
+    <div class="page-body cols">
+      <div class="group">
+        <h3>Sensor</h3>
+        <label>Sumber sensor:
+          <select id="sensor-mode">
+            <option value="hybrid">Gabungan: game rotation + kompas (disarankan)</option>
+            <option value="rv">Rotation vector (bisa melompat di sebagian HP)</option>
+            <option value="am">Akselerometer + kompas (tanpa giroskop)</option>
+            <option value="grv">Game rotation vector (halus, utara dikalibrasi)</option>
+            <option value="browser">Browser (deviceorientation)</option>
+          </select></label>
+        <p class="hint">Aktif: <b id="sensor-src">-</b><br>Arah sekarang: <b id="view-now">-</b></p>
+        <label class="switch"><input type="checkbox" data-opt="debug"><span>Info arah di layar (debug)</span></label>
       </div>
-      <p class="hint">Lokasi: <b id="loc">-</b></p>
-      <div class="row small"><button id="btn-gps">Pakai GPS</button></div>
-    </details>
-
-    <details>
-      <summary>Tentang & lisensi</summary>
-      <p class="hint">jagatraya VR © 2026 Tim JagatRaya VR. Perangkat lunak bebas di bawah
-      GNU AGPL v3.0, dibangun di atas <b>Stellarium Web Engine</b> © Stellarium Labs SRL
-      (GNU AGPL v3.0) yang telah dimodifikasi. Aplikasi ini diberikan tanpa jaminan apa pun.</p>
-      <p class="hint">Kode sumber lengkap (termasuk modifikasi engine):
-      <a id="src-url" target="_blank" rel="noopener"></a></p>
-      <p class="hint">Dibuat oleh Tim JagatRaya VR di Observatorium Astronomi Itera Lampung,
-      Institut Teknologi Sumatera, dengan bantuan Claude Opus 5.5 (Anthropic).</p>
-      <p class="hint">Cara pakai VR: pasang HP di Cardboard. Arahkan titik bidik ke objek,
-      tunggu lingkaran penuh (atau tekan tombol Cardboard) untuk memilih.
-      Keluar: tekan tombol kembali, atau sentuh layar dengan dua jari.</p>
-      <div class="row small">
-        <button id="btn-credits">Atribusi & lisensi open source</button>
-        <button data-license="agpl-3.0" data-title="GNU AGPL v3.0 — lisensi jagatraya VR">Lisensi aplikasi ini</button>
+      <div class="group">
+        <h3>Kalibrasi utara</h3>
+        <label class="range">Koreksi utara: <output data-out="yawOffsetDeg"></output>°
+          <input type="range" data-num="yawOffsetDeg" min="-180" max="180" step="1"></label>
+        <div class="row small"><button id="btn-calib">Saya sedang menghadap Utara</button></div>
       </div>
-    </details>
+      <div class="group">
+        <h3>Lokasi pengamat</h3>
+        <p class="hint">Lokasi: <b id="loc">-</b></p>
+        <div class="row small"><button id="btn-gps">Pakai GPS</button></div>
+      </div>
+    </div>
+  </section>
 
-    <footer class="credit-foot">Dibuat oleh Tim JagatRaya VR di Observatorium Astronomi Itera Lampung,
-      Institut Teknologi Sumatera, dengan bantuan Claude Opus 5.5 (Anthropic).</footer>
-  </div>
+  <section class="page" id="page-about" hidden>
+    <div class="page-head"><button class="back" data-back>‹ Kembali</button><h2>Tentang &amp; lisensi</h2></div>
+    <div class="page-body cols">
+      <div class="group">
+        <h3>jagatraya VR</h3>
+        <p class="hint">© 2026 Tim JagatRaya VR. Perangkat lunak bebas di bawah
+        GNU AGPL v3.0, dibangun di atas <b>Stellarium Web Engine</b> © Stellarium Labs SRL
+        (GNU AGPL v3.0) yang telah dimodifikasi. Aplikasi ini diberikan tanpa jaminan apa pun.</p>
+        <p class="hint">Dibuat oleh Tim JagatRaya VR di Observatorium Astronomi Itera Lampung,
+        Institut Teknologi Sumatera, dengan bantuan Claude Opus 5.5 (Anthropic).</p>
+        <p class="hint">Kode sumber lengkap (termasuk modifikasi engine):
+        <a id="src-url" target="_blank" rel="noopener"></a></p>
+        <div class="row small">
+          <button id="btn-credits">Atribusi &amp; lisensi open source</button>
+          <button data-license="agpl-3.0" data-title="GNU AGPL v3.0 — lisensi jagatraya VR">Lisensi aplikasi ini</button>
+        </div>
+      </div>
+      <div class="group">
+        <h3>Cara pakai</h3>
+        <p class="hint">Pasang HP di Cardboard. Arahkan titik bidik ke objek, tunggu lingkaran penuh
+        (atau tekan tombol Cardboard) untuk memilih. Keluar: tekan tombol kembali, atau sentuh layar
+        dengan dua jari.</p>
+      </div>
+    </div>
+  </section>
 </div>
 
 <!-- Citra galaksi untuk teropong di layar biasa -->

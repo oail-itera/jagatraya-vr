@@ -18,7 +18,7 @@ Aplikasi ini diberikan **tanpa jaminan apa pun**.
   dan [`engine/MODIFIED.md`](engine/MODIFIED.md).
 - Komponen dan data pihak ketiga lain beserta lisensinya: [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
   Teks lisensi lengkap ada di [`www/licenses/`](www/licenses/), dan juga bisa dibuka di dalam aplikasi
-  (Menu → Tentang & lisensi → Atribusi & lisensi open source).
+  (Beranda → kartu Tentang → Atribusi & lisensi open source).
 - "Stellarium" adalah nama proyek aslinya. jagatraya VR adalah proyek terpisah dan tidak berafiliasi
   dengan Stellarium Labs.
 
@@ -73,7 +73,7 @@ Teropong juga dipakai di Tour Zodiak (menampilkan ilustrasi rasi) dan Tour Bima 
 
 **Suara penjelasan:** setiap objek dinarasikan dalam bahasa Indonesia memakai Text-to-Speech bawaan
 Android (di browser: Web Speech API). Hitung mundur ditahan sampai narasi selesai. Bisa dimatikan dan
-diatur kecepatannya di menu Tour langit.
+diatur kecepatannya di kartu Tour & suara.
 
 **Tour Galaksi** (10 galaksi) dan **Tour Nebula** (14 nebula dan gugus) memakai citra survei langit (Digitized Sky Survey 2 berwarna) yang ditempel
 di teropong sesuai arah utara dan skalanya. Citra diunduh sekali dengan:
@@ -85,5 +85,5 @@ Survei bisa diganti per objek lewat `img.hips` di `www/tours.js` (lihat `python3
 
 ## Penyetelan lensa
 
-Menu **Lensa Cardboard**: k1/k2 (kekuatan distorsi), skala tampilan, geser pusat lensa
+Kartu **Lensa Cardboard** (dengan pratinjau langsung: mata kiri tampil di sisi kiri, slider di sisi kanan): k1/k2 (kekuatan distorsi), skala tampilan, geser pusat lensa
 (kalau titik bidik terlihat dobel), dan kualitas render (turunkan kalau HP berat).

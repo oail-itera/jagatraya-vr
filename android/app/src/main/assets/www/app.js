@@ -58,6 +58,7 @@
   let stel = null;
   let mode = 'menu';           // 'menu' | 'vr' | 'flat'
   let gyroFlat = false;
+  let lensPreview = false;     // pratinjau langsung di halaman Lensa Cardboard
 
   // ================================================================ SENSOR
   // Matriks rotasi perangkat -> bumi (X=Timur, Y=Utara, Z=Atas), baris-utama.
@@ -584,14 +585,19 @@
     const dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 0.016;
     lastT = now;
 
-    const s = mode === 'vr' ? cfg.renderScale : Math.min(window.devicePixelRatio || 1, 2);
+    const vr = mode === 'vr' || lensPreview;
+    const s = vr ? cfg.renderScale : Math.min(window.devicePixelRatio || 1, 2);
     const W = canvas.clientWidth, H = canvas.clientHeight;
     const cw = Math.round(W * s), ch = Math.round(H * s);
     if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
 
     setTime(now);
     const v = computeView(dt);
-    if (mode === 'vr' || (mode === 'flat' && gyroFlat)) {
+    if (lensPreview) {
+      // Arah tetap supaya mudah membandingkan saat menggeser slider.
+      const obs = stel.core.observer;
+      obs.yaw = LENS_VIEW.yaw; obs.pitch = LENS_VIEW.pitch; obs.roll = 0;
+    } else if (mode === 'vr' || (mode === 'flat' && gyroFlat)) {
       if (v) {
         const obs = stel.core.observer;
         obs.yaw = v.yaw; obs.pitch = v.pitch; obs.roll = v.roll;
@@ -600,7 +606,7 @@
 
     stel._core_update();
 
-    if (mode !== 'vr') {
+    if (!vr) {
       if (tour && tour.zoom && mode === 'flat') { zoomFlat(now); stel._core_update(); }
       stel._core_render(cw / s, ch / s, s);
       if (tour && mode === 'flat') tourFlat(now);
@@ -617,7 +623,7 @@
     zoomVR.on = false;
     if (tour && tour.zoom) zoomPassVR(now, ewPx, ehPx, s, mainFov);
     stel._core_render(ewPx / s, ehPx / s, s);
-    if (tour) tourVR(now, tan); else updateGaze(now, dt, ewPx / s / 2, ehPx / s / 2);
+    if (tour) tourVR(now, tan); else if (!lensPreview) updateGaze(now, dt, ewPx / s / 2, ehPx / s / 2);
     composite(ewPx, ehPx, s, tan, aspect);
   }
 
@@ -1078,6 +1084,7 @@
 
   function showMenu() {
     if (tour) tourCleanup();
+    closePage();
     mode = 'menu';
     menu.hidden = false; touch.hidden = true; $('#btn-exit').hidden = true; $('#flat-hud').hidden = true;
     if (stel) { stel.core.projection = 2; stel.core.fov = 80 * D2R; stel.core.observer.roll = 0; }
@@ -1093,6 +1100,7 @@
       const el = document.getElementById(id);
       if (el && !el.hidden) { el.hidden = true; return true; }
     }
+    if (curPage) { closePage(); return true; }
     if (mode === 'menu') return false;
     showMenu();
     return true;
@@ -1152,7 +1160,7 @@
     c.constellations.labels_visible = !!cfg.names;
     c.atmosphere.visible = !!cfg.atmosphere;
     c.landscapes.visible = !!cfg.landscape;
-    c.lines.azimuthal.visible = !!cfg.azgrid;
+    c.lines.azimuthal.visible = !!cfg.azgrid || (lensPreview && $('#lens-grid').checked);
     c.lines.equatorial.visible = !!cfg.eqgrid;
     c.observer.latitude = cfg.lat * D2R;
     c.observer.longitude = cfg.lon * D2R;
@@ -1216,6 +1224,7 @@
     if (!gyroFlat) stel.core.observer.roll = 0;
   });
   // ---------------------------------------------------------------- tour (menu)
+  const TOUR_ICON = { zodiak: '♈', planet: '🪐', milkyway: '🌌', galaksi: '🌀', nebula: '✨' };
   (function buildTourMenu() {
     const box = $('#tour-list');
     if (!box || !window.TOURS) return;
@@ -1223,21 +1232,59 @@
       const t = TOURS[key];
       const n = t.stops.filter(hasTarget).length;
       const b = document.createElement('button');
-      b.className = 'tour-btn';
+      b.className = 'card tour';
       b.dataset.tour = key;
-      b.innerHTML = '<b>' + esc(t.title) + '</b><span>' + esc(t.desc) + ' · ' + n + ' objek</span>';
+      b.disabled = true;
+      b.title = t.desc;
+      b.innerHTML = '<span class="ic">' + (TOUR_ICON[key] || '⭐') + '</span><b>' +
+        esc(t.title.replace(/^Tour /, '')) + '</b><small>' + esc(t.desc) + '</small><span class="n">' + n + ' objek</span>';
       b.addEventListener('click', () => startTour(key));
       box.appendChild(b);
     }
     if (!ttsSupported()) $('#tts-note').textContent = 'Suara tidak tersedia di perangkat/browser ini. Di Android, pasang "Layanan Ucapan Google" dan data suara Bahasa Indonesia.';
     $('#tts-test').addEventListener('click', () => speak('Halo, ini suara penjelasan jagatraya VR.'));
-    const sel = $('#tour-mode');
-    sel.value = cfg.tourMode;
-    sel.addEventListener('change', () => { cfg.tourMode = sel.value; save(); });
+    const segs = document.querySelectorAll('[data-tourmode]');
+    const paint = () => segs.forEach((b) => b.classList.toggle('on', b.dataset.tourmode === cfg.tourMode));
+    segs.forEach((b) => b.addEventListener('click', () => { cfg.tourMode = b.dataset.tourmode; save(); paint(); }));
+    paint();
     $('#tour-next').addEventListener('click', tourNext);
     $('#tour-skip').addEventListener('click', tourNext);
     $('#tour-quit').addEventListener('click', showMenu);
   })();
+
+  // ---------------------------------------------------------------- halaman pengaturan
+  let curPage = null;
+  const LENS_VIEW = { yaw: 180 * D2R, pitch: 25 * D2R };
+  function openPage(id) {
+    closePage();
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.hidden = false; el.scrollTop = 0; curPage = el;
+    refreshMenu();
+    if (id === 'page-lens') setLensPreview(true);
+  }
+  function closePage() {
+    if (!curPage) return;
+    if (curPage.id === 'page-lens') setLensPreview(false);
+    curPage.hidden = true; curPage = null;
+  }
+  function setLensPreview(on) {
+    if (!stel) { lensPreview = false; return; }
+    lensPreview = on;
+    menu.classList.toggle('lens-live', on);
+    curFovKey = '';
+    if (on) {
+      stel.core.projection = 1; // PROJ_PERSPECTIVE, sama seperti mode Cardboard
+      stel.core.selection = null; labelKey = '';
+    } else {
+      stel.core.projection = 2; stel.core.fov = 80 * D2R; stel.core.observer.roll = 0;
+    }
+    applySky();
+  }
+  $('#lens-grid').addEventListener('change', () => { if (lensPreview) setLensPreview(true); });
+  document.querySelectorAll('[data-page]').forEach((b) => b.addEventListener('click', () => openPage(b.dataset.page)));
+  document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', closePage));
+  $('#btn-time-now').addEventListener('click', () => { cfg.timeOffsetH = 0; save(); refreshMenu(); applySky(); });
 
   // ---------------------------------------------------------------- atribusi
   function esc(t) {
@@ -1349,9 +1396,10 @@
       initGL();
       applySensorMode();
       s.renderHook = renderHook;
-      statusEl.textContent = 'Siap. Pasang HP di Cardboard lalu tekan "Masuk mode Cardboard".';
+      statusEl.textContent = 'Siap. Pilih mode tampilan atau mulai tour.';
       $('#btn-vr').disabled = false;
       $('#btn-flat').disabled = false;
+      document.querySelectorAll('#tour-list .card').forEach((b) => { b.disabled = false; });
       window.__langitReady = true;
     },
   });
