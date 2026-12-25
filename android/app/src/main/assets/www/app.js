@@ -212,7 +212,7 @@
     uniform vec2 uGalN, uGalE;
     uniform float uAspect, uLensOffset, uScale, uProgress, uReticle, uLabelOn, uHover;
     uniform float uArrowOn, uArrowAng, uTgtOn, uTime, uLabelGap;
-    uniform vec2 uK, uTanMax, uTexPx, uLabelPx, uTgtUV;
+    uniform vec2 uK, uTanMax, uTexPx, uLabelPx, uTgtUV, uZoomC, uLabelC, uLabelV;
     void main() {
       vec2 p = vec2(vPos.x * uAspect - uLensOffset, vPos.y);
       vec2 t = p * uScale;
@@ -230,12 +230,14 @@
 
       // Teropong: lingkaran tengah berisi tampilan yang diperbesar.
       if (uZoomOn > 0.5) {
-        if (rr < uZoomR) {
-          vec2 zuv = 0.5 + vec2(d.x * uTexPx.y / uTexPx.x, d.y) / (2.0 * uZoomR);
+        vec2 dz = d - uZoomC;
+        float rz = length(dz);
+        if (rz < uZoomR) {
+          vec2 zuv = 0.5 + vec2(dz.x * uTexPx.y / uTexPx.x, dz.y) / (2.0 * uZoomR);
           vec3 zc = texture2D(uZoom, zuv).rgb;
           // Citra galaksi ditempel sesuai arah utara/timur dan skala langit.
           if (uGalOn > 0.5) {
-            vec2 gp = vec2(-dot(d, uGalE), dot(d, uGalN)) * uGalK;
+            vec2 gp = vec2(-dot(dz, uGalE), dot(dz, uGalN)) * uGalK;
             if (abs(gp.x) < 0.5 && abs(gp.y) < 0.5) {
               float fe = 1.0 - smoothstep(0.38, 0.5, max(abs(gp.x), abs(gp.y)));
               vec3 g = texture2D(uGal, gp + 0.5).rgb * fe;
@@ -244,10 +246,10 @@
           }
           col = mix(col, zc, uZoomA);
         }
-        float edge = 1.0 - smoothstep(0.0, w * 1.6, abs(rr - uZoomR));
+        float edge = 1.0 - smoothstep(0.0, w * 1.6, abs(rz - uZoomR));
         col = mix(col, vec3(0.4, 0.9, 1.0), edge * uZoomA);
-        float az01 = fract(atan(d.x, d.y) / 6.2831853 + 1.0);
-        float zarc = (1.0 - smoothstep(0.0, w * 1.6, abs(rr - uZoomR - w * 5.0))) * step(az01, uProgress);
+        float az01 = fract(atan(dz.x, dz.y) / 6.2831853 + 1.0);
+        float zarc = (1.0 - smoothstep(0.0, w * 1.6, abs(rz - uZoomR - w * 5.0))) * step(az01, uProgress);
         col = mix(col, vec3(1.0, 0.78, 0.25), zarc);
       } else {
 
@@ -285,10 +287,9 @@
 
       // Label nama objek / kartu tour di bawah titik bidik.
       if (uLabelOn > 0.5) {
-        vec2 c = vec2(0.0, -(uLabelGap + uLabelPx.y * 0.5));
-        vec2 lp = (d - c) / uLabelPx + 0.5;
+        vec2 lp = (d - uLabelC) / uLabelPx + 0.5;
         if (lp.x >= 0.0 && lp.y >= 0.0 && lp.x <= 1.0 && lp.y <= 1.0) {
-          vec4 l = texture2D(uLabel, lp);
+          vec4 l = texture2D(uLabel, vec2(lp.x, lp.y * uLabelV.x + uLabelV.y));
           col = mix(col, l.rgb, l.a);
         }
       }
@@ -312,7 +313,7 @@
     ['uSky', 'uLabel', 'uAspect', 'uLensOffset', 'uScale', 'uProgress', 'uReticle', 'uLabelOn',
      'uHover', 'uK', 'uTanMax', 'uTexPx', 'uLabelPx', 'uArrowOn', 'uArrowAng', 'uTgtOn', 'uTgtUV',
      'uTime', 'uLabelGap', 'uZoom', 'uZoomOn', 'uZoomR', 'uZoomA', 'uGal', 'uGalOn', 'uGalK',
-     'uGalN', 'uGalE'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+     'uGalN', 'uGalE', 'uZoomC', 'uLabelC', 'uLabelV'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
 
     quadBuf = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
@@ -337,7 +338,9 @@
   }
 
   // Kanvas 2D untuk teks label / kartu tour (diunggah hanya saat teks berubah).
-  const LW = 640, LH = 320;
+  const LW = 640, LH = 760;  // label biasa memakai 320 baris teratas; panel samping memakai semuanya
+  const LH_WIDE = 320;
+  let labelSide = false;
   const labelCanvas = document.createElement('canvas');
   labelCanvas.width = LW; labelCanvas.height = LH;
   const lctx = labelCanvas.getContext('2d');
@@ -355,13 +358,54 @@
     }
     return out;
   }
-  function updateLabel(line1, line2, selected, body) {
+  function roundBox(x, y, w, h, r) {
+    lctx.beginPath();
+    if (lctx.roundRect) lctx.roundRect(x, y, w, h, r); else lctx.rect(x, y, w, h);
+    lctx.fill();
+  }
+  // Panel samping (tour mode Cardboard): judul, status, dan seluruh penjelasan.
+  function drawSidePanel(line1, line2, selected, body) {
+    const pad = 30, tw = LW - 2 * pad;
+    lctx.font = 'bold 50px Roboto, sans-serif';
+    const tl = wrapText(lctx, line1, tw).slice(0, 2);
+    lctx.font = '34px Roboto, sans-serif';
+    let bl = wrapText(lctx, body, tw);
+    const maxBody = Math.floor((LH - 40 - tl.length * 58 - (line2 ? 50 : 0) - 24) / 42);
+    if (bl.length > maxBody) { bl = bl.slice(0, maxBody); bl[maxBody - 1] += ' …'; }
+    const h = 34 + tl.length * 58 + (line2 ? 50 : 0) + (bl.length ? 18 + bl.length * 42 : 0) + 6;
+    const y0 = Math.max(4, (LH - h) / 2);
+    lctx.fillStyle = 'rgba(4,8,18,0.80)';
+    roundBox(4, y0, LW - 8, h, 26);
+    lctx.strokeStyle = 'rgba(100,230,255,0.45)'; lctx.lineWidth = 3;
+    if (lctx.roundRect) { lctx.beginPath(); lctx.roundRect(4, y0, LW - 8, h, 26); lctx.stroke(); }
+    lctx.textAlign = 'left';
+    let y = y0 + 18;
+    lctx.font = 'bold 50px Roboto, sans-serif';
+    lctx.fillStyle = selected ? '#ffd36b' : '#ffffff';
+    for (const l of tl) { y += 58; lctx.fillText(l, pad, y - 12); }
+    if (line2) {
+      y += 50;
+      lctx.font = '34px Roboto, sans-serif';
+      lctx.fillStyle = '#9fe6ff';
+      lctx.fillText(line2, pad, y - 12, tw);
+    }
+    if (bl.length) {
+      y += 18;
+      lctx.font = '34px Roboto, sans-serif';
+      lctx.fillStyle = '#e6ebf5';
+      for (const l of bl) { y += 42; lctx.fillText(l, pad, y - 10); }
+    }
+  }
+  function updateLabel(line1, line2, selected, body, side) {
     body = body || '';
-    const key = line1 + '|' + line2 + '|' + selected + '|' + body;
+    side = !!(side && line1);
+    const key = line1 + '|' + line2 + '|' + selected + '|' + body + '|' + side;
     if (key === labelKey) return;
     labelKey = key;
+    labelSide = side;
     lctx.clearRect(0, 0, LW, LH);
-    if (line1) {
+    if (side) drawSidePanel(line1, line2, selected, body);
+    else if (line1) {
       let lines = [];
       if (body) {
         lctx.font = '28px Roboto, sans-serif';
@@ -378,9 +422,7 @@
       const h = 64 + (line2 ? 46 : 0) + (lines.length ? lines.length * 34 + 14 : 0);
       const x0 = LW / 2 - w / 2;
       lctx.fillStyle = 'rgba(0,0,0,0.62)';
-      lctx.beginPath();
-      if (lctx.roundRect) lctx.roundRect(x0, 4, w, h, 18); else lctx.rect(x0, 4, w, h);
-      lctx.fill();
+      roundBox(x0, 4, w, h, 18);
       lctx.textAlign = 'center';
       lctx.font = 'bold 46px Roboto, sans-serif';
       lctx.fillStyle = selected ? '#ffd36b' : '#ffffff';
@@ -448,13 +490,23 @@
     gl.uniform2f(U.uTanMax, tan.tanX, tan.tanY);
     gl.uniform2f(U.uTexPx, ewPx, ehPx);
     gl.uniform1f(U.uReticle, 7 * s);
-    const zr = 0.21 * ehPx;
-    if (zoomVR.on) {
-      gl.uniform2f(U.uLabelPx, 168 * s, 84 * s);
-      gl.uniform1f(U.uLabelGap, zr + 8 * s);
+    // Tata letak mata: teropong di kiri tengah, panel keterangan di kanan tengah
+    // (dekat pusat lensa, jadi tidak terpotong/terdistorsi seperti di tepi bawah).
+    const zr = (zoomVR.on && labelSide ? 0.15 : 0.21) * ehPx;
+    const zcx = zoomVR.on && labelSide ? -0.145 * ewPx : 0;
+    gl.uniform2f(U.uZoomC, zcx, 0);
+    if (labelSide) {
+      const pw = (zoomVR.on ? 0.27 : 0.4) * ewPx;
+      const ph = Math.min(pw * LH / LW, 0.6 * ehPx);
+      gl.uniform2f(U.uLabelPx, ph * LW / LH, ph);
+      gl.uniform2f(U.uLabelC, zoomVR.on ? 0.145 * ewPx : 0, 0);
+      gl.uniform2f(U.uLabelV, 1, 0);
     } else {
-      gl.uniform2f(U.uLabelPx, 184 * s, 92 * s);
-      gl.uniform1f(U.uLabelGap, 7 * s * (tour && guide.arrowOn ? 5.2 : 2.6));
+      const lw = 184 * s, lh = 92 * s;
+      const gap = 7 * s * (tour && guide.arrowOn ? 5.2 : 2.6);
+      gl.uniform2f(U.uLabelPx, lw, lh);
+      gl.uniform2f(U.uLabelC, 0, -(gap + lh / 2));
+      gl.uniform2f(U.uLabelV, LH_WIDE / LH, 1 - LH_WIDE / LH);
     }
     gl.uniform1f(U.uZoomOn, zoomVR.on ? 1 : 0);
     gl.uniform1f(U.uZoomR, zr);
@@ -783,6 +835,7 @@
       enterFlat();
       $('#flat-hud').hidden = true;
       $('#tour-hud').hidden = false;
+      document.body.classList.add('tour-flat'); // langit di kiri, kartu keterangan di kanan
     } else {
       enterVR();
     }
@@ -796,6 +849,7 @@
     zoomVR.on = false;
     guide.arrowOn = 0; guide.tgtOn = 0;
     $('#tour-hud').hidden = true;
+    document.body.classList.remove('tour-flat');
     labelKey = '';
     try { stel.core.selection = null; } catch (e) { /* */ }
     applySky();
@@ -1021,7 +1075,7 @@
       const v = 0.5 + 0.5 * (ts.sxyz[1] / ts.sxyz[2]) / tan.tanY;
       if (u > 0.02 && u < 0.98 && v > 0.02 && v < 0.98) { guide.tgtOn = 1; guide.tgtU = u; guide.tgtV = v; }
     }
-    updateLabel(ts.title, ts.line2, ts.found && !!ts.sxyz, ts.body);
+    updateLabel(ts.title, ts.line2, ts.found && !!ts.sxyz, ts.body, !!ts.body);
   }
 
   // Untuk pengujian/debug dari konsol.

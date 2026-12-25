@@ -158,8 +158,13 @@ select { font: inherit; font-size: 14px; width: 100%; margin-top: 4px; padding: 
 
 /* ---- Tour ---- */
 #tour-hud { position: fixed; inset: 0; z-index: 6; pointer-events: none; }
+/* Langit menempati --sky-w x --sky-h dari kiri atas; saat tour di layar biasa,
+   sisanya dipakai kartu keterangan supaya objek tidak tertutup. */
+:root { --sky-w: 100vw; --sky-h: 100vh; }
+body.tour-flat #stel { width: var(--sky-w); height: var(--sky-h); }
 #tour-ring {
-  position: absolute; left: 50%; top: 50%; width: 96px; height: 96px; margin: -48px 0 0 -48px;
+  position: absolute; left: calc(var(--sky-w) / 2); top: calc(var(--sky-h) / 2);
+  width: 96px; height: 96px; margin: -48px 0 0 -48px;
   border: 2px solid rgba(255,200,64,.7); border-radius: 50%; box-sizing: border-box;
 }
 #tour-ring.found { border-color: rgba(100,230,255,.9); box-shadow: 0 0 18px rgba(100,230,255,.5); }
@@ -172,21 +177,43 @@ select { font: inherit; font-size: 14px; width: 100%; margin-top: 4px; padding: 
 #tour-ring.found #tour-arrow { display: none; }
 @keyframes tourPulse { 50% { transform: translateX(6px); } }
 #tour-card {
-  position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%);
-  width: min(560px, calc(100vw - 24px)); box-sizing: border-box; pointer-events: auto;
-  background: rgba(5,8,15,.86); border: 1px solid rgba(255,255,255,.12); border-radius: 14px;
-  padding: 12px 14px; max-height: 45vh; overflow-y: auto;
+  position: absolute; box-sizing: border-box; pointer-events: auto;
+  display: flex; flex-direction: column;
+  background: linear-gradient(180deg, rgba(10,15,28,.97), rgba(5,8,16,.97));
+  padding: 14px 16px 12px;
 }
-#tc-title { font-size: 18px; font-weight: 700; }
-#tc-hint { font-size: 14px; color: #f3c969; margin-top: 2px; }
-#tc-body { font-size: 14px; line-height: 1.45; color: #d5dbe8; margin-top: 6px; }
+#tc-title { font-size: 19px; font-weight: 700; line-height: 1.25; }
+#tc-hint { font-size: 14px; color: #f3c969; margin-top: 4px; }
+#tc-body { font-size: 15px; line-height: 1.55; color: #d5dbe8; margin-top: 10px; overflow-y: auto; flex: 1 1 auto; min-height: 0; }
 #tc-body:empty { display: none; }
-#tour-card .row { margin: 10px 0 0; }
+#tour-card .row { margin: auto 0 0; padding-top: 12px; flex: none; flex-wrap: nowrap; }
+#tour-card .row button { flex: 1; }
+
+/* Landscape: langit 60% kiri, kartu 40% kanan setinggi layar. */
+@media (orientation: landscape) {
+  body.tour-flat { --sky-w: 60vw; }
+  #tour-card {
+    top: 0; right: 0; bottom: 0; width: 40vw;
+    border-left: 1px solid rgba(255,255,255,.12);
+    padding-top: max(14px, env(safe-area-inset-top));
+    padding-right: max(16px, env(safe-area-inset-right));
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}
+/* Portrait: langit di atas, kartu di bawah. */
+@media (orientation: portrait) {
+  body.tour-flat { --sky-h: 56vh; }
+  #tour-card {
+    left: 0; right: 0; bottom: 0; top: 56vh;
+    border-top: 1px solid rgba(255,255,255,.12);
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+}
 
 .credit-foot { margin: 12px 0 0; font-size: 11.5px; line-height: 1.45; color: #7d89a3; }
 
 #gal-img {
-  position: fixed; left: 50%; top: 50%; z-index: 2; pointer-events: none;
+  position: fixed; left: calc(var(--sky-w) / 2); top: calc(var(--sky-h) / 2); z-index: 2; pointer-events: none;
   mix-blend-mode: screen; transition: opacity .3s;
   -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
   mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
